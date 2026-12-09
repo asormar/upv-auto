@@ -55,7 +55,10 @@ def _configure_logging() -> None:
 def _build_notifier(config: AppConfig):
     if config.email is not None:
         return EmailNotifier(
-            config.email.username, config.email.app_password, config.email.recipient
+            config.email.username,
+            config.email.app_password,
+            config.email.recipient,
+            from_name=config.email.from_name,
         )
     return ConsoleNotifier()
 
@@ -261,7 +264,12 @@ def _book_all(args: argparse.Namespace) -> int:
 
     def notifier_factory(user: UserRecord):
         if smtp_username and smtp_app_password:
-            return EmailNotifier(smtp_username, smtp_app_password, user.email)
+            return EmailNotifier(
+                smtp_username,
+                smtp_app_password,
+                user.email,
+                from_name=(os.environ.get("SMTP_FROM_NAME") or "").strip() or "UPV Auto",
+            )
         return ConsoleNotifier()
 
     clock = SystemClock(timezone=config.timezone)

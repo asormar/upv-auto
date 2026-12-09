@@ -43,6 +43,7 @@ class EmailConfig:
     username: str
     app_password: str = field(repr=False)
     recipient: str
+    from_name: str = "UPV Auto"
 
 
 @dataclass(frozen=True)
@@ -191,6 +192,7 @@ def load_config(path: str | Path = "config.yaml", *, require_upv_credentials: bo
             app_password=smtp_app_password,
             # Defaults to emailing yourself.
             recipient=os.environ.get("NOTIFY_EMAIL_TO") or smtp_username,
+            from_name=(os.environ.get("SMTP_FROM_NAME") or "").strip() or "UPV Auto",
         )
         if smtp_username and smtp_app_password
         else None

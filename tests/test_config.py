@@ -75,12 +75,14 @@ def test_load_config_builds_email_config_defaulting_recipient_to_sender(tmp_path
     monkeypatch.setenv("SMTP_USERNAME", "me@gmail.com")
     monkeypatch.setenv("SMTP_APP_PASSWORD", "abcd efgh ijkl mnop")
     monkeypatch.delenv("NOTIFY_EMAIL_TO", raising=False)
+    monkeypatch.delenv("SMTP_FROM_NAME", raising=False)
 
     config = load_config(config_path)
 
     assert config.email is not None
     assert config.email.username == "me@gmail.com"
     assert config.email.recipient == "me@gmail.com"
+    assert config.email.from_name == "UPV Auto"
     assert "abcd" not in repr(config.email)
 
 
@@ -95,6 +97,34 @@ def test_load_config_uses_explicit_email_recipient(tmp_path, monkeypatch):
     config = load_config(config_path)
 
     assert config.email.recipient == "other@upv.es"
+
+
+def test_load_config_uses_smtp_from_name_when_set(tmp_path, monkeypatch):
+    config_path = write_config(tmp_path)
+    monkeypatch.setenv("UPV_USERNAME", "student1")
+    monkeypatch.setenv("UPV_PASSWORD", "hunter2")
+    monkeypatch.setenv("SMTP_USERNAME", "me@gmail.com")
+    monkeypatch.setenv("SMTP_APP_PASSWORD", "secret")
+    monkeypatch.setenv("SMTP_FROM_NAME", "Mi Servicio")
+
+    config = load_config(config_path)
+
+    assert config.email is not None
+    assert config.email.from_name == "Mi Servicio"
+
+
+def test_load_config_defaults_smtp_from_name_when_empty(tmp_path, monkeypatch):
+    config_path = write_config(tmp_path)
+    monkeypatch.setenv("UPV_USERNAME", "student1")
+    monkeypatch.setenv("UPV_PASSWORD", "hunter2")
+    monkeypatch.setenv("SMTP_USERNAME", "me@gmail.com")
+    monkeypatch.setenv("SMTP_APP_PASSWORD", "secret")
+    monkeypatch.setenv("SMTP_FROM_NAME", "")
+
+    config = load_config(config_path)
+
+    assert config.email is not None
+    assert config.email.from_name == "UPV Auto"
 
 
 def test_load_config_require_upv_credentials_false_skips_the_env_requirement(tmp_path, monkeypatch):

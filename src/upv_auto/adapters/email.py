@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import smtplib
 from email.message import EmailMessage
+from email.utils import formataddr
 
 logger = logging.getLogger(__name__)
 
@@ -18,10 +19,12 @@ class EmailNotifier:
         app_password: str,
         recipient: str,
         *,
+        from_name: str = "UPV Auto",
         host: str = "smtp.gmail.com",
         port: int = 465,
         timeout: float = 15.0,
     ) -> None:
+        self._from_name = from_name.strip() or "UPV Auto"
         self._username = username
         # Gmail displays app passwords in groups separated by spaces.
         self._app_password = app_password.replace(" ", "")
@@ -33,7 +36,7 @@ class EmailNotifier:
     def notify(self, text: str) -> None:
         message = EmailMessage()
         message["Subject"] = f"{SUBJECT_PREFIX} {text.splitlines()[0] if text else 'Notification'}"
-        message["From"] = self._username
+        message["From"] = formataddr((self._from_name, self._username))
         message["To"] = self._recipient
         message.set_content(text)
 

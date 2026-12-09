@@ -361,11 +361,15 @@ kept working unchanged.
 2. Add repository secrets (Settings → Secrets and variables → Actions):
    - `UPV_USERNAME`, `UPV_PASSWORD` — required.
    - `SMTP_USERNAME`, `SMTP_APP_PASSWORD` — optional email notifications via
-     Gmail. `SMTP_USERNAME` is your Gmail address; `SMTP_APP_PASSWORD` is a
-     Google app password (requires 2-Step Verification:
-     https://myaccount.google.com/apppasswords), never your real password.
+     Gmail. `SMTP_USERNAME` must be a Gmail account dedicated to this service,
+     not a personal one, because notification emails to every user are sent
+     from it. That account needs 2-Step Verification enabled and
+     `SMTP_APP_PASSWORD` must be a Google app password
+     (https://myaccount.google.com/apppasswords), never its real password.
      Without them, notifications just go to the workflow log.
    - `NOTIFY_EMAIL_TO` — optional recipient; defaults to `SMTP_USERNAME`.
+   - `SMTP_FROM_NAME` — optional display name shown as the sender of those
+     emails; defaults to `UPV Auto`.
 3. Test manually first: Actions → "Book UPV slot" → "Run workflow" →
    mode `check-login`. Do this on a weekday, well before relying on it.
 4. Once `check-login` succeeds, the workflow is ready to be triggered by

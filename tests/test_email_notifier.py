@@ -38,8 +38,23 @@ def test_notify_sends_email_with_subject_from_first_line(monkeypatch):
     assert smtp.logged_in_with == ("me@gmail.com", "abcdefghijklmnop")
     message = smtp.sent[0]
     assert message["Subject"] == "[upv-auto] Booked: pista 1 at 18:00"
+    assert message["From"] == "UPV Auto <me@gmail.com>"
     assert message["To"] == "me@gmail.com"
     assert "Attempts: 3" in message.get_content()
+
+
+def test_notify_uses_custom_from_name_but_logs_in_with_bare_account(monkeypatch):
+    FakeSMTP.instances.clear()
+    monkeypatch.setattr(email_module.smtplib, "SMTP_SSL", FakeSMTP)
+    notifier = EmailNotifier(
+        "cuenta@gmail.com", "abcd efgh ijkl mnop", "me@gmail.com", from_name="Mi Servicio"
+    )
+
+    notifier.notify("Booked: pista 1 at 18:00")
+
+    smtp = FakeSMTP.instances[0]
+    assert smtp.logged_in_with == ("cuenta@gmail.com", "abcdefghijklmnop")
+    assert smtp.sent[0]["From"] == "Mi Servicio <cuenta@gmail.com>"
 
 
 def test_notify_swallows_smtp_errors_without_leaking_password(monkeypatch, caplog):
