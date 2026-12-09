@@ -5,9 +5,9 @@ from zoneinfo import ZoneInfo
 
 from fakes import FakeActivityTableClient, FakeAuthenticator, FakeClock, FakeNotifier, FakeVerifier, error, expired, sanctioned, table
 
-from upv_auto.app.book_slot import _MAX_CONSECUTIVE_REFUSALS, _MAX_MISSING_ROUNDS, BookSlotUseCase
+from upv_auto.app.book_slot import _MAX_CONSECUTIVE_REFUSALS, _MAX_MISSING_ROUNDS, BookSlotUseCase, FailureKind
 from upv_auto.config import AppConfig, UpvConfig, WindowConfig
-from upv_auto.domain.errors import AuthenticationFailed
+from upv_auto.domain.errors import AuthenticationBlocked, AuthenticationFailed, AuthenticationUnavailable
 from upv_auto.domain.models import Activity, BookingTarget, Credentials, Slot
 
 TZ = ZoneInfo("Europe/Madrid")
@@ -514,3 +514,112 @@ def test_the_next_alternative_is_tried_after_the_preferred_one_goes_missing():
     # The alternative is only booked once the preferred one has been missing 10 rounds.
     assert table_client.calls == [("fetch",)] * _MAX_MISSING_ROUNDS + [("follow", "MUS075")]
     assert notifier.messages[-1].startswith("Booked 1/1: MUS075")
+
+
+# -- who is to blame for a failed run: the user's result vs the system -----------
+
+
+def _run(table_client, *, authenticator=None, bookings=None, retry_interval_seconds=1.5):
+    config = make_config(bookings=bookings or [BookingTarget((SLOT_A,))], retry_interval_seconds=retry_interval_seconds)
+    clock = FakeClock(datetime(2024, 1, 6, 10, 0, 0, tzinfo=TZ))
+    use_case, notifier, authenticator = build_use_case(
+        config=config, clock=clock, table_client=table_client, authenticator=authenticator
+    )
+    return use_case, use_case.execute(skip_wait=True), authenticator
+
+
+def test_a_success_has_no_failure_kind():
+    client = FakeActivityTableClient(
+        fetch_results=[table(MUS074="BOOKABLE")], follow_results={"MUS074": [table(MUS074="ENROLLED")]}
+    )
+    use_case, result, _ = _run(client)
+    assert result == 0 and use_case.failure_kind is None and not use_case.login_rejected
+
+
+def test_rejected_credentials_are_the_users_and_are_never_retried():
+    authenticator = FakeAuthenticator(error=AuthenticationFailed("CAS login rejected: Credenciales inválidas."))
+    use_case, result, authenticator = _run(FakeActivityTableClient(fetch_results=[]), authenticator=authenticator)
+
+    assert result == 1
+    assert use_case.failure_kind is FailureKind.USER and use_case.login_rejected
+    assert authenticator.calls == 1  # no second attempt on wrong credentials
+
+
+def test_upv_unavailable_on_every_login_attempt_is_a_system_failure():
+    authenticator = FakeAuthenticator(error=AuthenticationUnavailable("Browser error during login: Timeout 30000ms exceeded."))
+    use_case, result, authenticator = _run(FakeActivityTableClient(fetch_results=[]), authenticator=authenticator)
+
+    assert result == 1
+    assert authenticator.calls == 5  # every retry used
+    assert use_case.failure_kind is FailureKind.SYSTEM and not use_case.login_rejected
+
+
+def test_a_blocked_login_is_a_system_failure():
+    authenticator = FakeAuthenticator(error=AuthenticationBlocked("captcha"))
+    use_case, result, _ = _run(FakeActivityTableClient(fetch_results=[]), authenticator=authenticator)
+
+    assert result == 1 and use_case.failure_kind is FailureKind.SYSTEM
+
+
+def test_rejected_credentials_on_the_relogin_are_the_users():
+    authenticator = FakeAuthenticator(errors=[])
+    client = FakeActivityTableClient(fetch_results=[expired()])
+    config = make_config(bookings=[BookingTarget((SLOT_A,))])
+    clock = FakeClock(datetime(2024, 1, 6, 10, 0, 0, tzinfo=TZ))
+    use_case, _, _ = build_use_case(config=config, clock=clock, table_client=client, authenticator=authenticator)
+    # First login works; the re-login after the expiry is rejected.
+    original_login = authenticator.login
+
+    def login(credentials):
+        if authenticator.calls >= 1:
+            authenticator.calls += 1
+            raise AuthenticationFailed("rejected")
+        return original_login(credentials)
+
+    authenticator.login = login
+
+    assert use_case.execute(skip_wait=True) == 1
+    assert use_case.failure_kind is FailureKind.USER and use_case.login_rejected
+
+
+def test_a_session_that_expires_again_after_the_relogin_is_a_system_failure():
+    use_case, result, _ = _run(FakeActivityTableClient(fetch_results=[expired(), expired()]))
+    assert result == 1 and use_case.failure_kind is FailureKind.SYSTEM
+
+
+def test_all_groups_full_is_the_users_result():
+    use_case, result, _ = _run(FakeActivityTableClient(fetch_results=[table(MUS074="FULL")]))
+    assert result == 1 and use_case.failure_kind is FailureKind.USER
+
+
+def test_a_group_missing_for_the_limit_of_rounds_is_the_users_result():
+    client = FakeActivityTableClient(fetch_results=[table(MUS999="BOOKABLE") for _ in range(_MAX_MISSING_ROUNDS)])
+    use_case, result, _ = _run(client)
+    assert result == 1 and use_case.failure_kind is FailureKind.USER
+
+
+def test_a_sanction_is_the_users_result():
+    client = FakeActivityTableClient(fetch_results=[table(MUS074="BOOKABLE")], follow_results={"MUS074": [sanctioned()]})
+    use_case, result, _ = _run(client)
+    assert result == 1 and use_case.failure_kind is FailureKind.USER
+
+
+def test_a_table_that_errors_until_the_window_closes_is_a_system_failure():
+    client = FakeActivityTableClient(fetch_results=[error() for _ in range(300)])
+    use_case, result, _ = _run(client, retry_interval_seconds=1.0)
+    assert result == 1 and use_case.failure_kind is FailureKind.SYSTEM
+
+
+def test_booking_requests_that_error_until_the_window_closes_are_a_system_failure():
+    client = FakeActivityTableClient(
+        fetch_results=[table(MUS074="BOOKABLE") for _ in range(300)],
+        follow_results={"MUS074": [error() for _ in range(300)]},
+    )
+    use_case, result, _ = _run(client, retry_interval_seconds=1.0)
+    assert result == 1 and use_case.failure_kind is FailureKind.SYSTEM
+
+
+def test_an_error_that_cleared_up_before_the_window_closed_is_the_users_result():
+    client = FakeActivityTableClient(fetch_results=[error()] + [table(MUS074="UNAVAILABLE") for _ in range(300)])
+    use_case, result, _ = _run(client, retry_interval_seconds=1.0)
+    assert result == 1 and use_case.failure_kind is FailureKind.USER

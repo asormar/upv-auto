@@ -22,7 +22,7 @@ import threading
 from contextlib import AbstractContextManager
 from typing import Callable
 
-from upv_auto.app.book_slot import BookSlotUseCase
+from upv_auto.app.book_slot import BookSlotUseCase, FailureKind
 from upv_auto.app.turns import BufferedNotifier, TurnScheduler, TurnTakingClock
 from upv_auto.config import AppConfig
 from upv_auto.domain.errors import CredentialsUnavailable
@@ -45,6 +45,11 @@ TableClientFactory = Callable[[AppConfig], AbstractContextManager[ActivityTableC
 NotifierFactory = Callable[[UserRecord], Notifier]
 OnCredentialsOpened = Callable[[Credentials], None]
 
+CREDENTIALS_REJECTED_NOTE = (
+    "UPV rejected your username or password, so nothing was booked. "
+    "Please update your UPV credentials in the web app; the booking was not retried."
+)
+
 
 def run_batch(
     config: AppConfig,
@@ -60,7 +65,12 @@ def run_batch(
     skip_wait: bool = False,
     on_credentials_opened: OnCredentialsOpened | None = None,
 ) -> int:
-    """Run the batch. Returns 0 iff every user in the roster got everything they queued.
+    """Run the batch. Returns 1 only if the system failed for some user, else 0.
+
+    A user who ends up with less than they queued (rejected credentials, a full
+    or holiday-hidden group, a sanction) is their own result, recorded and
+    emailed, not a failed run. See `_process_user` for what counts as a system
+    failure.
 
     `on_credentials_opened` is called the moment a user's credentials are
     unsealed (before any login attempt) — the CLI uses it to register the
@@ -100,7 +110,7 @@ def run_batch(
                 skip_wait=skip_wait,
                 on_credentials_opened=on_credentials_opened,
             )
-        except Exception as exc:  # last resort: a crashed worker still counts as a failed user
+        except Exception as exc:  # last resort: a crashed worker is a system failure
             logger.error("user %d/%d: worker crashed: %s", index, total, type(exc).__name__)
         with lock:
             notifiers[user.user_id] = notifier
@@ -151,8 +161,12 @@ def _process_user(
 ) -> bool:
     """Process one user's turn end to end. Always tries to record a result; never raises.
 
-    A result that cannot be recorded (e.g. a Supabase error) is logged and
-    makes the user count as failed, so the run exits non-zero.
+    Returns False only for a failure of the system, which makes the run exit
+    non-zero: an unexpected exception, a result that cannot be recorded (e.g. a
+    Supabase error), or a booking that UPV's unavailability prevented. What
+    happened *to the user* (rejected or unreadable credentials, a sanction, a
+    group that is full or hidden by a holiday) is recorded and emailed to them
+    but returns True: the run stays green.
 
     `label` names the user only as an opaque index (platform-operations
     spec's "Public Log Hygiene"): logs never carry `user.user_id` or
@@ -210,11 +224,22 @@ def _process_user(
             )
             exit_code = use_case.execute(skip_wait=skip_wait)
 
-        status = "booked" if exit_code == 0 else "incomplete"
-        ok = exit_code == 0
+        if exit_code == 0:
+            status = "booked"
+            ok = True
+        else:
+            # Not booking everything is the user's own result unless the
+            # system failed (UPV down/blocking us, a table that kept erroring):
+            # only that makes the run red.
+            status = "incomplete"
+            ok = use_case.failure_kind is not FailureKind.SYSTEM
+            if use_case.login_rejected:
+                logger.warning("%s: UPV rejected the credentials; not retrying", label)
+                notifier.notify(CREDENTIALS_REJECTED_NOTE)
     except CredentialsUnavailable:
         logger.warning("%s: credentials unavailable, skipping", label)
         status = "credentials_unavailable"
+        ok = True  # the user must re-enter them: a result for them, not a system failure
         notifier.notify(
             "Could not unseal your UPV credentials (unknown or rotated key). "
             "Please re-enter them."

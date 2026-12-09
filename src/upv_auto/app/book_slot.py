@@ -44,10 +44,16 @@ Algorithm:
    If any pending target still needs a retry after the round, sleep
    `retry_interval_seconds` once (not once per target).
 4. Send one summary notification. Exit 0 only if every target was booked.
+
+Whenever the exit code is 1, `failure_kind` says why, so the batch can tell a
+user's own outcome (rejected credentials, a sanction, nothing left to book)
+from a failure of the system (UPV unreachable, blocked login, a table that kept
+erroring until the window closed).
 """
 
 from __future__ import annotations
 
+import enum
 import logging
 from datetime import datetime, timedelta
 from typing import Callable
@@ -86,6 +92,13 @@ _MAX_CONSECUTIVE_REFUSALS = 3
 _MAX_MISSING_ROUNDS = 10
 
 
+class FailureKind(enum.Enum):
+    """Why `BookSlotUseCase.execute` returned 1."""
+
+    USER = "user"  # a result for this user (rejected credentials, sanction, no places left, ...)
+    SYSTEM = "system"  # the system could not do its job (UPV down or blocking us, table erroring, ...)
+
+
 class BookSlotUseCase:
     def __init__(
         self,
@@ -104,8 +117,21 @@ class BookSlotUseCase:
         self._clock = clock
         self._config = config
         self._refresh_bookings = refresh_bookings
+        # Set by `execute`: why it returned 1 (None after a success), and whether
+        # the failing login was UPV rejecting the credentials.
+        self.failure_kind: FailureKind | None = None
+        self.login_rejected = False
+        self._login_reason: str | None = None
 
     def execute(self, *, skip_wait: bool = False) -> int:
+        exit_code = self._execute(skip_wait=skip_wait)
+        if exit_code == 0:
+            self.failure_kind = None
+        return exit_code
+
+    def _execute(self, *, skip_wait: bool) -> int:
+        self.failure_kind = None
+        self.login_rejected = False
         if not self._config.bookings:
             logger.info("Nothing queued: no booking to make")
             self._notifier.notify("Nothing queued for this run.")
@@ -113,7 +139,7 @@ class BookSlotUseCase:
 
         session = self._login_and_verify()
         if session is None:
-            return 1
+            return self._login_failed()
 
         window = self._compute_window()
 
@@ -144,13 +170,28 @@ class BookSlotUseCase:
     # -- steps -----------------------------------------------------------
 
     def _login_and_verify(self) -> Session | None:
+        self._login_reason = None
         return authenticate(
             self._config.credentials,
             self._authenticator,
             self._verifier,
             self._notifier,
             self._clock,
+            on_failure=self._remember_login_failure,
         )
+
+    def _remember_login_failure(self, reason: str) -> None:
+        self._login_reason = reason
+
+    def _login_failed(self) -> int:
+        """A login that did not succeed: rejected credentials are the user's, the rest the system's.
+
+        `authenticate` already stopped on the first rejection (retrying wrong
+        credentials could lock the account) and notified the reason.
+        """
+        self.login_rejected = self._login_reason == "rejected"
+        self.failure_kind = FailureKind.USER if self.login_rejected else FailureKind.SYSTEM
+        return 1
 
     def _compute_window(self) -> BookingWindow:
         now = self._clock.now()
@@ -189,6 +230,9 @@ class BookSlotUseCase:
         finished: list[_TargetProgress] = []
         attempts = 0
         relogin_used = False
+        # True while the latest round ended on a table/booking request that
+        # errored: if the window closes in that state, the system failed, not the user.
+        table_trouble = False
 
         while pending and self._clock.now() < window.closes_at:
             snapshot = self._table_client.fetch_groups(session)
@@ -201,12 +245,14 @@ class BookSlotUseCase:
                 continue  # refetch immediately with the fresh session, no sleep
 
             if snapshot.failure is BookingOutcome.ERROR:
+                table_trouble = True
                 self._clock.sleep(window.retry_interval_seconds)
                 continue
 
             groups = snapshot.groups
             needs_retry = False
             interrupted = False
+            follow_errored = False
 
             for progress in list(pending):
                 just_followed = False
@@ -296,6 +342,7 @@ class BookSlotUseCase:
                         )
 
                     if after.failure is BookingOutcome.ERROR:
+                        follow_errored = True
                         needs_retry = True
                         break
 
@@ -312,18 +359,27 @@ class BookSlotUseCase:
             if interrupted:
                 continue
 
+            table_trouble = follow_errored
+
             if pending and needs_retry:
                 self._clock.sleep(window.retry_interval_seconds)
 
         closed_note = "" if not pending else f"Booking window closed after {attempts} attempt(s)."
         self._notifier.notify(self._summary(finished + pending, closed_note))
         logger.info("Booking finished after %d attempt(s)", attempts)
-        return 0 if all(p.booked for p in finished + pending) else 1
+        if all(p.booked for p in finished + pending):
+            return 0
+        # Unbooked with nothing wrong on UPV's side (every group full, hidden
+        # by a holiday, window closed) is the user's result; a window that
+        # closed while UPV kept erroring is ours.
+        self.failure_kind = FailureKind.SYSTEM if pending and table_trouble else FailureKind.USER
+        return 1
 
     def _give_up(self, finished: list[_TargetProgress], pending: list[_TargetProgress], note: str) -> int:
-        """Stop for this user: notify one summary with `note` and return the failure exit code."""
+        """Stop for this user (UPV says they cannot book): notify one summary with `note`, return 1."""
         logger.error("Giving up: %s", note)
         self._notifier.notify(self._summary(finished + pending, note))
+        self.failure_kind = FailureKind.USER
         return 1
 
     def _reauthenticate(
@@ -344,11 +400,13 @@ class BookSlotUseCase:
             self._notifier.notify(
                 self._summary(finished + pending, "Session expired again after re-login. Giving up.")
             )
+            self.failure_kind = FailureKind.SYSTEM  # a fresh session that dies again is not the user's doing
             return None, relogin_used, True
 
         logger.info("Session expired, re-authenticating")
         new_session = self._login_and_verify()
         if new_session is None:
+            self._login_failed()
             return None, relogin_used, True
         return new_session, True, False
 

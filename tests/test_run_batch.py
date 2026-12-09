@@ -9,11 +9,12 @@ from contextlib import nullcontext
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from fakes import FakeActivityTableClient, FakeAuthenticator, FakeClock, FakeNotifier, FakeVerifier, table
+from fakes import FakeActivityTableClient, FakeAuthenticator, FakeClock, FakeNotifier, FakeVerifier, error, sanctioned, table
 
 from upv_auto.app.run_batch import run_batch
 from upv_auto.config import AppConfig, UpvConfig, WindowConfig
-from upv_auto.domain.errors import AuthenticationFailed
+from upv_auto.app.book_slot import _MAX_MISSING_ROUNDS
+from upv_auto.domain.errors import AuthenticationBlocked, AuthenticationFailed, AuthenticationUnavailable
 from upv_auto.domain.models import Activity, BookingTarget, Credentials, Slot, UserRecord
 
 TZ = ZoneInfo("Europe/Madrid")
@@ -143,12 +144,14 @@ def test_one_users_login_failure_does_not_block_the_others():
         skip_wait=True,
     )
 
-    assert result == 1  # not everyone succeeded
+    assert result == 0  # rejected credentials are B's own result, not a failed run
     statuses = {user_id: status for user_id, _, status, _ in directory.results}
     assert statuses == {"u-a": "booked", "u-b": "incomplete", "u-c": "booked"}
     # Every user was still recorded and still emailed — B's failure was isolated.
     assert set(sent.keys()) == {"u-a", "u-b", "u-c"}
     assert sent["u-b"].messages  # got a message describing its own failure
+    assert any("rejected your username or password" in m for m in sent["u-b"].messages)
+    assert not any("rejected your username" in m for m in sent["u-a"].messages + sent["u-c"].messages)
     assert sent["u-a"].messages and sent["u-c"].messages  # A and C got their own outcome too
 
 
@@ -227,7 +230,7 @@ def test_credentials_unavailable_is_isolated_and_recorded():
         skip_wait=True,
     )
 
-    assert result == 1
+    assert result == 0  # the user has to re-enter them: their result, not a system failure
     statuses = {user_id: status for user_id, _, status, _ in directory.results}
     assert statuses == {"u-good": "booked", "u-bad": "credentials_unavailable"}
 
@@ -357,3 +360,137 @@ def test_a_queue_emptied_after_the_batch_started_books_nothing_and_is_recorded()
     [(user_id, _, status, summary)] = directory.results
     assert (user_id, status) == ("u-a", "booked")
     assert "nothing was booked" in summary and notifier.messages
+
+
+# -- exit code: only system failures turn the run red ----------------------------
+
+
+def run_with(authenticator_error=None, client=None, directory=None, caplog=None, bookings=None):
+    """One-user batch; returns (exit code, directory, notifier, authenticator list)."""
+    directory = directory or FakeUserDirectory([make_user("u-a", "a")])
+    notifier = FakeNotifier()
+    authenticators: list[FakeAuthenticator] = []
+
+    def authenticator_factory(config: AppConfig) -> FakeAuthenticator:
+        authenticator = FakeAuthenticator(error=authenticator_error)
+        authenticators.append(authenticator)
+        return authenticator
+
+    client = client or FakeActivityTableClient(fetch_results=[table(MUS074="BOOKABLE")], follow_results={"MUS074": [table(MUS074="ENROLLED")]})
+    result = run_batch(
+        base_config(),
+        directory,
+        FakeCredentialOpener(),
+        authenticator_factory,
+        lambda config: FakeVerifier(valid=True),
+        lambda config: nullcontext(client),
+        lambda user: notifier,
+        FakeClock(datetime(2024, 1, 6, 10, 0, 0, tzinfo=TZ)),
+        RUN_ID,
+        skip_wait=True,
+    )
+    return result, directory, notifier, authenticators
+
+
+def test_a_user_who_books_everything_is_green():
+    result, directory, _, _ = run_with()
+    assert result == 0 and [s for *_, s, _ in directory.results] == ["booked"]
+
+
+def test_rejected_credentials_stay_green_are_not_retried_and_the_email_says_why(caplog):
+    with caplog.at_level("INFO"):
+        result, directory, notifier, authenticators = run_with(
+            authenticator_error=AuthenticationFailed("CAS login rejected: Credenciales inválidas.")
+        )
+
+    assert result == 0
+    [(_, _, status, summary)] = directory.results
+    assert status == "incomplete"
+    assert authenticators[0].calls == 1  # no second login attempt in this run
+    assert "rejected your username or password" in summary
+    assert "update your UPV credentials" in summary
+    assert "user 1/1: finished with status incomplete" in caplog.text
+    assert "u-a" not in caplog.text and "example.test" not in caplog.text
+
+
+def test_a_group_missing_for_ten_rounds_stays_green():
+    client = FakeActivityTableClient(fetch_results=[table(MUS999="BOOKABLE") for _ in range(_MAX_MISSING_ROUNDS)])
+    result, directory, notifier, _ = run_with(client=client)
+
+    assert result == 0
+    assert [s for *_, s, _ in directory.results] == ["incomplete"]
+    assert any("not in the UPV table" in m for m in notifier.messages)
+
+
+def test_no_places_left_stays_green():
+    result, directory, notifier, _ = run_with(client=FakeActivityTableClient(fetch_results=[table(MUS074="FULL")]))
+    assert result == 0 and [s for *_, s, _ in directory.results] == ["incomplete"]
+
+
+def test_a_sanctioned_user_stays_green():
+    client = FakeActivityTableClient(
+        fetch_results=[table(MUS074="BOOKABLE")], follow_results={"MUS074": [sanctioned()]}
+    )
+    result, directory, _, _ = run_with(client=client)
+    assert result == 0 and [s for *_, s, _ in directory.results] == ["incomplete"]
+
+
+def test_upv_unavailable_for_every_login_attempt_turns_the_run_red_but_is_still_recorded_and_emailed():
+    result, directory, notifier, authenticators = run_with(
+        authenticator_error=AuthenticationUnavailable("Browser error during login: Timeout 30000ms exceeded.")
+    )
+
+    assert result == 1
+    assert authenticators[0].calls == 5
+    assert [s for *_, s, _ in directory.results] == ["incomplete"]
+    assert notifier.messages  # the user still hears about it
+
+
+def test_a_blocked_login_turns_the_run_red():
+    result, *_ = run_with(authenticator_error=AuthenticationBlocked("captcha"))
+    assert result == 1
+
+
+def test_a_table_that_errors_until_the_window_closes_turns_the_run_red():
+    result, *_ = run_with(client=FakeActivityTableClient(fetch_results=[error() for _ in range(500)]))
+    assert result == 1
+
+
+def test_an_unexpected_exception_turns_the_run_red_and_the_user_is_recorded_as_error(caplog):
+    class Boom:
+        def fetch_groups(self, session):
+            raise RuntimeError("kaboom for u-a@example.test")
+
+    with caplog.at_level("ERROR"):
+        result, directory, notifier, _ = run_with(client=Boom())
+
+    assert result == 1
+    assert [s for *_, s, _ in directory.results] == ["error"]
+    assert notifier.messages
+    assert "unexpected error: RuntimeError" in caplog.text
+    assert "example.test" not in caplog.text
+
+
+def test_one_users_system_failure_makes_the_run_red_even_if_the_others_are_fine():
+    directory = FakeUserDirectory([make_user("u-a", "a"), make_user("u-b", "b")])
+
+    def authenticator_factory(config: AppConfig) -> FakeAuthenticator:
+        if config.credentials.username == "user-b":
+            return FakeAuthenticator(error=AuthenticationUnavailable("down"))
+        return FakeAuthenticator()
+
+    result = run_batch(
+        base_config(),
+        directory,
+        FakeCredentialOpener(),
+        authenticator_factory,
+        lambda config: FakeVerifier(valid=True),
+        make_factories()[2],
+        lambda user: FakeNotifier(),
+        FakeClock(datetime(2024, 1, 6, 10, 0, 0, tzinfo=TZ)),
+        RUN_ID,
+        skip_wait=True,
+    )
+
+    assert result == 1
+    assert {u: s for u, _, s, _ in directory.results} == {"u-a": "booked", "u-b": "incomplete"}
