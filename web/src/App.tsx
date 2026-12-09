@@ -27,6 +27,7 @@ import { describeActivity } from "./activity";
 import { NextRun } from "./components/NextRun";
 import { nextRunAt, runPhase } from "./nextRun";
 import { useClock } from "./useClock";
+import { buildDays } from "./scheduleView";
 import { completeWeek } from "./week";
 import { DEFAULT_TIMEZONE, zonedIsoDate } from "./zone";
 
@@ -66,6 +67,9 @@ export default function App() {
   // Only the newest load may write: a slow one (Realtime-triggered, or after a
   // save) must not undo a fresher result or error.
   const latestLoad = useRef(0);
+  // Same guard for saves: only the newest one may settle the UI, so a slow
+  // older save cannot overwrite a newer one's queue.
+  const latestSave = useRef(0);
 
   const load = useCallback(async (refresh = false) => {
     const ticket = ++latestLoad.current;
@@ -137,28 +141,73 @@ export default function App() {
     [bookings],
   );
 
+  // Re-derive the days' queued flags (and the queued count) from a new
+  // queue without refetching the schedule: `buildDays` over the raw groups
+  // reconstructed from the slots already on screen is exactly the mapping
+  // `getSchedule` applied when they were fetched, so the result is the same
+  // schedule a reload would have built — minus the round trips.
+  const withBookings = (current: Schedule, bookings: Booking[]): Schedule => ({
+    ...current,
+    days: buildDays(
+      Object.fromEntries(
+        current.days.flatMap((day) =>
+          day.slots.map((slot) => [
+            slot.code,
+            {
+              code: slot.code,
+              state: slot.state,
+              free_places: slot.free_places,
+              day: day.name,
+              time: slot.time,
+            },
+          ]),
+        ),
+      ),
+      bookings,
+    ),
+    limits: { ...current.limits, queued: bookings.length },
+  });
+
   const save = async (next: Booking[], added: boolean) => {
+    const ticket = ++latestSave.current;
+    // A load already in flight predates this save: its queue is about to be
+    // stale, so it must not land afterwards and undo the optimistic (or
+    // confirmed) one. Bumped again on success for loads started mid-save.
+    latestLoad.current += 1;
     setBusy(true);
     setError(null);
-    const previous = config;
+    const previousConfig = config;
+    const previousSchedule = schedule;
     if (config) setConfig({ ...config, bookings: next });
+    if (schedule) setSchedule(withBookings(schedule, next));
     try {
+      // One round trip: the upsert returns the saved queue, which replaces
+      // the optimistic guess. The schedule itself has not changed, so there
+      // is nothing to reload.
       const saved = await putBookings(next);
+      if (ticket !== latestSave.current) return;
+      latestLoad.current += 1;
       setConfig((current) => (current ? { ...current, bookings: saved.bookings } : current));
-      await load();
+      setSchedule((current) => (current ? withBookings(current, saved.bookings) : current));
       // Long enough for the bubble's ring (10) or drain (10b) to finish.
       if (added) {
         setJustAdded(true);
-        window.setTimeout(() => setJustAdded(false), 450);
+        window.setTimeout(() => {
+          if (ticket === latestSave.current) setJustAdded(false);
+        }, 450);
       } else {
         setJustRemoved(true);
-        window.setTimeout(() => setJustRemoved(false), 400);
+        window.setTimeout(() => {
+          if (ticket === latestSave.current) setJustRemoved(false);
+        }, 400);
       }
     } catch (cause) {
-      setConfig(previous);
+      if (ticket !== latestSave.current) return;
+      setConfig(previousConfig);
+      setSchedule(previousSchedule);
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      setBusy(false);
+      if (ticket === latestSave.current) setBusy(false);
     }
   };
 

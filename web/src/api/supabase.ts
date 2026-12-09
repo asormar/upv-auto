@@ -92,18 +92,32 @@ export async function hasCredentials(): Promise<boolean> {
 
 // ---------- credential custody, refresh, account ----------
 
+/** The signed-in user's id from the *local* session (`getSession()` reads
+ * storage and makes no request; only an expired access token triggers a
+ * refresh, which the following PostgREST call would need anyway).
+ * `auth.getUser()` instead round-trips to `GET /auth/v1/user` just to hand
+ * back an id we already know. Skipping it is safe: RLS is the security
+ * boundary, not this lookup — every policy in `supabase/migrations/`
+ * (`0001_multi_user.sql`, `0004_friends.sql`) is `user_id = auth.uid()`
+ * checked server-side against the JWT, so a forged `user_id` in a write is
+ * rejected there no matter what the client sends. */
+async function currentUserId(): Promise<string> {
+  const {
+    data: { session },
+  } = await supabase().auth.getSession();
+  if (!session) throw new Error("Sesión no iniciada.");
+  return session.user.id;
+}
+
 export async function saveCredentials(username: string, password: string): Promise<void> {
   const { sealCredentials } = await import("../seal");
   const { sealed, key_id } = await sealCredentials(username, password);
 
-  const {
-    data: { user },
-  } = await supabase().auth.getUser();
-  if (!user) throw new Error("Sesión no iniciada.");
+  const userId = await currentUserId();
 
   const { error } = await supabase()
     .from("upv_credentials")
-    .upsert({ user_id: user.id, sealed, key_id });
+    .upsert({ user_id: userId, sealed, key_id });
   if (error) throw new Error(error.message);
 }
 
@@ -218,7 +232,24 @@ const DEFAULT_WINDOW: Config["window"] = {
 };
 const DEFAULT_LIMITS: Config["limits"] = { max_sessions: 10, max_per_activity: 6 };
 
-export async function getConfig(): Promise<Config> {
+/** In-flight `getConfig()` read, shared by concurrent callers. `App.tsx`'s
+ * load asks for the config and the schedule together, and the schedule
+ * needs the same config internally — without this, `app_settings` and
+ * `booking_queue` were each fetched twice per load. The promise clears as
+ * soon as it settles, so a later, non-concurrent read (e.g. after a save)
+ * still goes to the server. */
+let configInFlight: Promise<Config> | null = null;
+
+export function getConfig(): Promise<Config> {
+  if (!configInFlight) {
+    configInFlight = fetchConfig().finally(() => {
+      configInFlight = null;
+    });
+  }
+  return configInFlight;
+}
+
+async function fetchConfig(): Promise<Config> {
   const [{ data: settingsRow, error: settingsError }, { data: queueRow, error: queueError }] =
     await Promise.all([
       supabase().from("app_settings").select("settings").eq("id", 1).maybeSingle<AppSettingsRow>(),
@@ -256,14 +287,14 @@ function translateQueueError(message: string, maxPerActivity: number): string {
 }
 
 export async function putBookings(bookings: Booking[]): Promise<{ bookings: Booking[] }> {
-  const {
-    data: { user },
-  } = await supabase().auth.getUser();
-  if (!user) throw new Error("Sesión no iniciada.");
+  const userId = await currentUserId();
 
+  // `.select("bookings")` asks PostgREST to return the upserted row
+  // (`return=representation`), so the caller can adopt the saved queue
+  // straight from this response instead of reloading config + schedule.
   const { data, error } = await supabase()
     .from("booking_queue")
-    .upsert({ user_id: user.id, bookings })
+    .upsert({ user_id: userId, bookings })
     .select("bookings")
     .single<{ bookings: Booking[] }>();
 
@@ -336,15 +367,12 @@ export async function getProfile(): Promise<Profile> {
 }
 
 async function updateOwnProfile(patch: { alias: string } | { avatar: string | null }): Promise<Profile> {
-  const {
-    data: { user },
-  } = await supabase().auth.getUser();
-  if (!user) throw new Error("Sesión no iniciada.");
+  const userId = await currentUserId();
 
   const { data, error } = await supabase()
     .from("profiles")
     .update(patch)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .select("friend_code, alias, avatar")
     .single<Profile>();
   if (error) {

@@ -8,14 +8,14 @@
 // refresh is pending and why the last one failed or was rejected.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BACKEND } from "../api";
 import {
+  BACKEND,
   getLatestRefreshRequest,
   onAuthStateChange,
   requestRefresh,
   subscribeToRefreshRequests,
   type RefreshRequestRow,
-} from "./supabase";
+} from "../api";
 
 export interface RefreshStatus {
   /** True while a refresh is pending for the current user; drives the

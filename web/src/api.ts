@@ -3,9 +3,17 @@
 // backend" decision): `"local"` talks to the FastAPI dev server
 // (`python -m upv_auto serve[--demo]`); anything else (the default) talks
 // to Supabase.
+//
+// The Supabase backend is loaded with a dynamic `import()` on first use,
+// never statically: this module is part of the initial bundle (the auth
+// gate and the sign-in form import it), and a static edge here would pull
+// `@supabase/supabase-js` into the first paint even though the signed-out
+// screen only needs it after a submit (or, with a stored session, in
+// parallel with the gate's loading step). Under `VITE_BACKEND=local` the
+// dynamic branch is simply never taken. Imports are memoised, so every
+// caller shares the one module load.
 
 import * as local from "./api/local";
-import * as supabaseBackend from "./api/supabase";
 import type { Backend, Booking, RefreshTrigger } from "./api/types";
 
 export type {
@@ -24,39 +32,113 @@ export type {
   Slot,
   SlotState,
 } from "./api/types";
+export type { RefreshRequestRow } from "./api/supabase";
 
 export const BACKEND: "local" | "supabase" =
   import.meta.env.VITE_BACKEND === "local" ? "local" : "supabase";
 
-const backend: Backend = BACKEND === "local" ? local : supabaseBackend;
+type SupabaseBackend = typeof import("./api/supabase");
 
-export const getConfig = () => backend.getConfig();
-export const getSchedule = (refresh = false) => backend.getSchedule(refresh);
-export const putBookings = (bookings: Booking[]) => backend.putBookings(bookings);
-export const requestRefresh = (trigger: RefreshTrigger) => backend.requestRefresh(trigger);
-export const saveCredentials = (username: string, password: string) =>
-  backend.saveCredentials(username, password);
-export const deleteAccount = () => backend.deleteAccount();
+let supabasePromise: Promise<SupabaseBackend> | null = null;
+
+function loadSupabase(): Promise<SupabaseBackend> {
+  // Checked against the env literal (not `BACKEND`) so a local build can
+  // fold this branch away and emit no Supabase chunk at all; the wrappers
+  // below are never called under `VITE_BACKEND=local` anyway.
+  if (import.meta.env.VITE_BACKEND === "local") {
+    return Promise.reject(new Error("Supabase no está disponible en modo local."));
+  }
+  supabasePromise ??= import("./api/supabase");
+  return supabasePromise;
+}
+
+function backend(): Promise<Backend> {
+  return BACKEND === "local" ? Promise.resolve(local) : loadSupabase();
+}
+
+/**
+ * Adapt a subscription-shaped helper (`onAuthStateChange`,
+ * `subscribeToFriendships`, `subscribeToRefreshRequests`): each returns its
+ * unsubscribe synchronously, but the module behind it now loads async.
+ * The unsubscribe is honoured whenever it is called — before the module
+ * lands it cancels the subscription outright (which `onAuthStateChange`
+ * makes moot anyway: subscribing late replays the current session at once).
+ */
+function deferredSubscribe(
+  subscribe: (module: SupabaseBackend) => () => void,
+): () => void {
+  let cancelled = false;
+  let unsubscribe: (() => void) | null = null;
+  void loadSupabase()
+    .then((module) => {
+      if (!cancelled) unsubscribe = subscribe(module);
+    })
+    .catch(() => {
+      // No module, no subscription: the reads that ride on it report the
+      // failure themselves (a missing chunk or missing env config).
+    });
+  return () => {
+    cancelled = true;
+    unsubscribe?.();
+  };
+}
+
+export const getConfig = async (): Promise<import("./api/types").Config> =>
+  (await backend()).getConfig();
+
+export const getSchedule = async (refresh = false): Promise<import("./api/types").Schedule> =>
+  (await backend()).getSchedule(refresh);
+
+export const putBookings = async (bookings: Booking[]): Promise<{ bookings: Booking[] }> =>
+  (await backend()).putBookings(bookings);
+
+export const requestRefresh = async (
+  trigger: RefreshTrigger,
+): Promise<{ dispatched: boolean }> => (await backend()).requestRefresh(trigger);
+
+export const saveCredentials = async (username: string, password: string): Promise<void> =>
+  (await backend()).saveCredentials(username, password);
+
+export const deleteAccount = async (): Promise<void> => (await backend()).deleteAccount();
 
 // Auth only exists under the Supabase backend; `AuthGate` never calls these
 // when `BACKEND === "local"` (it skips the gate entirely).
-export {
-  getSession,
-  hasCredentials,
-  onAuthStateChange,
-  signIn,
-  signOut,
-  signUp,
-} from "./api/supabase";
+export const getSession = async () => (await loadSupabase()).getSession();
+export const hasCredentials = async (): Promise<boolean> =>
+  (await loadSupabase()).hasCredentials();
+export const signIn = async (email: string, password: string): Promise<void> =>
+  (await loadSupabase()).signIn(email, password);
+export const signUp = async (email: string, password: string): Promise<void> =>
+  (await loadSupabase()).signUp(email, password);
+export const signOut = async (): Promise<void> => (await loadSupabase()).signOut();
+export const onAuthStateChange = (
+  callback: Parameters<SupabaseBackend["onAuthStateChange"]>[0],
+): (() => void) => deferredSubscribe((module) => module.onAuthStateChange(callback));
 
 // Friends are accounts too: same rule, never called under `BACKEND === "local"`.
-export {
-  getProfile,
-  listFriends,
-  removeFriendship,
-  respondFriendRequest,
-  sendFriendRequest,
-  setAlias,
-  setAvatar,
-  subscribeToFriendships,
-} from "./api/supabase";
+export const getProfile = async () => (await loadSupabase()).getProfile();
+export const listFriends = async () => (await loadSupabase()).listFriends();
+export const removeFriendship = async (friendshipId: string): Promise<void> =>
+  (await loadSupabase()).removeFriendship(friendshipId);
+export const respondFriendRequest = async (
+  friendshipId: string,
+  accept: boolean,
+): Promise<void> => (await loadSupabase()).respondFriendRequest(friendshipId, accept);
+export const sendFriendRequest = async (code: string) =>
+  (await loadSupabase()).sendFriendRequest(code);
+export const setAlias = async (alias: string) => (await loadSupabase()).setAlias(alias);
+export const setAvatar = async (avatar: string | null) =>
+  (await loadSupabase()).setAvatar(avatar);
+export const subscribeToFriendships = (
+  onChange: () => void,
+  onStatus?: (status: string) => void,
+): (() => void) => deferredSubscribe((module) => module.subscribeToFriendships(onChange, onStatus));
+
+// Signed-in refresh state (`useRefreshStatus`): same lazy rule. The
+// subscription needs the user id, which only exists once a session lands.
+export const getLatestRefreshRequest = async () =>
+  (await loadSupabase()).getLatestRefreshRequest();
+export const subscribeToRefreshRequests = (
+  userId: string,
+  onChange: Parameters<SupabaseBackend["subscribeToRefreshRequests"]>[1],
+): (() => void) => deferredSubscribe((module) => module.subscribeToRefreshRequests(userId, onChange));

@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { BACKEND, getSession, hasCredentials, onAuthStateChange } from "../api";
+import { hasStoredSession } from "../api/sessionHint";
 import { Clock, Refresh } from "./icons";
 import { SignIn } from "./SignIn";
 import { ThemeToggle } from "./ThemeToggle";
@@ -26,7 +27,16 @@ type GateState =
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [state, setState] = useState<GateState>({ phase: "loading" });
+  // First paint decides from the localStorage hint alone (see
+  // `api/sessionHint.ts`): with no stored session the sign-in form renders
+  // right away, while supabase-js loads in parallel behind the first
+  // effect; with one stored, the gate looks exactly as it always has
+  // ("Cargando…", then the session checks). The hint only picks the first
+  // paint — `getSession()` below stays authoritative, so an expired or
+  // revoked stored session still lands on the sign-in form.
+  const [state, setState] = useState<GateState>(() =>
+    BACKEND === "local" || hasStoredSession() ? { phase: "loading" } : { phase: "signed-out" },
+  );
   // supabase-js hands out a new Session object on every token refresh and tab
   // refocus; only a change of *user* should send the gate back to checking.
   // `undefined` still means "not known yet".
@@ -35,9 +45,23 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (BACKEND === "local") return;
     let cancelled = false;
-    void getSession().then((current) => {
-      if (!cancelled) setSession(current);
-    });
+    // Loading supabase-js starts here, in parallel with the first paint:
+    // with no stored session the hint already painted the sign-in form, so
+    // nothing waits on this; with one, the gate's loading step covers it,
+    // as before. (Deferring this start to `load`+idle was measured and
+    // dropped: mobile LCP did not move, because the chunk was not what the
+    // first paint was waiting on.)
+    void getSession()
+      .then((current) => {
+        if (!cancelled) setSession(current);
+      })
+      .catch(() => {
+        // The chunk (or its env config) failed to load: fall back to the
+        // sign-in form instead of stranding the gate on "Cargando…". When
+        // there was no stored session the form is already up; when there
+        // was one, signing in again is the working retry.
+        if (!cancelled) setSession(null);
+      });
     const unsubscribe = onAuthStateChange((next) => setSession(next));
     return () => {
       cancelled = true;
