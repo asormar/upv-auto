@@ -141,7 +141,9 @@ export function FriendsWeek({
                 <th scope="row">
                   <span className="persona">
                     <Avatar name={row.alias} src={row.avatar} />
-                    <span className="persona-alias">{row.alias}</span>
+                    <span className="persona-alias" title={row.alias}>
+                      {row.alias}
+                    </span>
                   </span>
                 </th>
                 {row.cells.map((ranges, weekday) => (
