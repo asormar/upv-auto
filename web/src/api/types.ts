@@ -20,7 +20,7 @@ export interface Day {
   closed?: boolean;
   /** The UPV hid the day, so its slots are the usual ones, not the table's. */
   typical?: boolean;
-  /** Why the day is closed or has no groups, shown above its slots. */
+  /** Why the day cannot be booked (closed, or no groups yet), behind its «i». */
   notice?: string;
 }
 

@@ -1,5 +1,6 @@
 import type { Day, Slot } from "../api";
 import { Azulejo } from "./Azulejo";
+import { InfoTip } from "./InfoTip";
 import { dayLabel, queuedCount, shortDayName } from "./WeekBar";
 
 interface Props {
@@ -31,8 +32,10 @@ function subtitle(day: Day): string {
  * and its azulejos — two columns on mobile, one stacked column at ≥900 px
  * (.semana.css hides the non-selected days on mobile only).
  *
- * A closed day shows only the festivo note from `week.ts`; a typical day
- * keeps its notice above its usual (not yet open) slots.
+ * A day that cannot be booked (a holiday of the booked week, or no groups
+ * yet) puts its reason from `week.ts` behind an «i» next to its subtitle, so
+ * nothing above the tiles pushes them out of line with the other days. A
+ * typical day has no notice: its tiles say when its places open.
  */
 export function DayRail({
   day,
@@ -46,9 +49,10 @@ export function DayRail({
 }: Props) {
   const titleId = `dia-${index}`;
   const closedNote = day.closed ? (
-    <div className="azulejo azulejo--cerrado" role="note">
-      {day.notice ?? "Es festivo: no hay sesiones este día"}
-    </div>
+    <div className="azulejo azulejo--cerrado">Festivo: no se puede reservar</div>
+  ) : null;
+  const info = day.notice ? (
+    <InfoTip text={day.notice} label={`Por qué no se puede reservar el ${day.name.toLowerCase()}`} />
   ) : null;
 
   const tiles = (
@@ -61,6 +65,7 @@ export function DayRail({
           busy={busy}
           limitReached={limitReached}
           limitMax={limitMax}
+          typical={day.typical}
           onToggle={onToggle}
         />
       ))}
@@ -76,17 +81,22 @@ export function DayRail({
       <h3 className="dia__titulo" id={titleId}>
         {shortDayName(day)}
         {dateNumber !== undefined ? ` ${dateNumber}` : ""}
-        <span className="nota">{subtitle(day)}</span>
+        <span className="nota dia__sub">
+          {subtitle(day)}
+          {info}
+        </span>
       </h3>
-      {day.notice && !day.closed && (
-        <p className="aviso aviso--atencion" role="note">
-          {day.notice}
+      {info && (
+        // Phones hide the day title, so the «i» gets its own line there.
+        <p className="nota dia__sub solo-movil">
+          {subtitle(day)}
+          {info}
         </p>
       )}
       <div className="dia__azulejos">
         {closedNote ??
           (day.slots.length === 0 ? (
-            <p className="nota">Este día no tiene grupos en la tabla de la UPV.</p>
+            <p className="nota">Aún no hay grupos de este día.</p>
           ) : (
             tiles
           ))}

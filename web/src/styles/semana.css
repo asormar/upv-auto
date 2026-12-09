@@ -28,6 +28,25 @@
   .dia__azulejos { grid-template-columns: 1fr; }
 }
 
+/* «i» de un día que no se puede reservar: el motivo sale en un globo al pasar
+   el ratón, con el foco o al tocarla, sin empujar las horas. */
+.dia__sub { display: inline-flex; align-items: center; gap: var(--base-espacio-1); }
+.info { position: relative; display: inline-flex; }
+.info__boton { position: relative; width: var(--base-espacio-5); height: var(--base-espacio-5); padding: 0; border: 0;
+  border-radius: var(--base-radio-total); background: var(--uso-acento); color: var(--uso-sobre-en-cola); cursor: help;
+  font: var(--base-peso-fuerte) var(--uso-letra-nota-font-size)/1 var(--base-fuente-texto); }
+.info__boton::after { content: ""; position: absolute; inset: calc(-1 * var(--base-espacio-3)); }
+.info__globo { position: absolute; top: calc(100% + var(--base-espacio-2)); right: calc(-1 * var(--base-espacio-2)); z-index: 5;
+  width: 15rem; padding: var(--base-espacio-3); border-radius: var(--base-radio-azulejo);
+  background: var(--uso-texto); color: var(--uso-superficie); box-shadow: var(--uso-sombra-dialogo);
+  font: var(--uso-letra-nota-font-weight) var(--uso-letra-nota-font-size)/var(--uso-letra-nota-line-height) var(--uso-letra-nota-font-family);
+  text-align: left; opacity: 0; visibility: hidden; transform: translateY(calc(-1 * var(--base-espacio-1)));
+  transition: opacity var(--base-duracion-normal) ease-out, transform var(--base-duracion-normal) ease-out,
+    visibility 0s linear var(--base-duracion-normal); }
+.solo-movil .info__globo { left: calc(-1 * var(--base-espacio-2)); right: auto; }
+.info:hover .info__globo, .info__boton:focus-visible + .info__globo, .info__boton[aria-expanded="true"] + .info__globo {
+  opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
 /* Lleno esta semana pero reservable para la siguiente: se puede pulsar. */
 .azulejo--encolable { cursor: pointer; }
 .azulejo--encolable:hover { border-color: var(--uso-texto); }

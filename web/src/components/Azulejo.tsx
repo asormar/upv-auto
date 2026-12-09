@@ -8,6 +8,8 @@ interface Props {
   limitReached: boolean;
   /** Per-activity maximum, interpolated into the blocked tile's title. */
   limitMax?: number;
+  /** The day's usual groups stand in for the table's: places open on Saturday. */
+  typical?: boolean;
   onToggle: (slot: Slot) => void;
 }
 
@@ -21,7 +23,7 @@ function placesText(n: number): string {
  * in your queue, alternative, full this week (still queueable: the queue books
  * next week), then addable (free / few / already enrolled / no open window yet).
  */
-export function Azulejo({ slot, dayLabel, busy, limitReached, limitMax, onToggle }: Props) {
+export function Azulejo({ slot, dayLabel, busy, limitReached, limitMax, typical, onToggle }: Props) {
   const hora = slot.time.split("-")[0] ?? "";
   const fecha = `${dayLabel} a las ${hora}`;
   const saving = busy ? " azulejo--guardando" : "";
@@ -119,7 +121,9 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, limitMax, onToggle
     ? `Reservar de nuevo para la semana que viene: ${fecha}, ya la tienes esta semana`
     : places !== null
       ? `Añadir a tu cola: ${fecha}, ${placesText(places)}`
-      : `Añadir a tu cola: ${fecha}, sin plazo abierto`;
+      : typical
+        ? `Añadir a tu cola: ${fecha}, horario habitual, plazas el sábado`
+        : `Añadir a tu cola: ${fecha}, sin plazo abierto`;
 
   return (
     <button
@@ -147,7 +151,7 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, limitMax, onToggle
           {placesText(places)}
         </span>
       ) : (
-        <span className="azulejo__estado">Sin plazo abierto</span>
+        <span className="azulejo__estado">{typical ? "Plazas el sábado" : "Sin plazo abierto"}</span>
       )}
     </button>
   );

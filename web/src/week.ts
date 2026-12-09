@@ -102,20 +102,20 @@ export function completeWeek(
     }
     if (!found && hiddenBy) {
       // The holiday is in the week the table shows, not in the booked one: the
-      // booked day is an ordinary day, so the notice does not mention it.
+      // booked day is an ordinary day. With its usual groups it needs no
+      // notice (its tiles say when places open); without them it cannot be
+      // queued yet, and the notice says why.
       const raw = typicalGroups(codacti, index, name);
       const usual = raw ? (buildDays(raw, bookings)[0]?.slots ?? []) : [];
       const day = `${name.toLowerCase()} ${bookedDate.getUTCDate()}`;
       return [
-        {
-          ...base,
-          slots: usual,
-          typical: usual.length > 0,
-          notice:
-            usual.length > 0
-              ? `El ${day} se reserva con normalidad. Ves su horario habitual: sus plazas libres se verán el sábado.`
-              : `Aún no se ven los grupos del ${day}: la UPV los enseñará cuando su tabla cambie de semana.`,
-        },
+        usual.length > 0
+          ? { ...base, slots: usual, typical: true }
+          : {
+              ...base,
+              slots: [],
+              notice: `Aún no se ven los grupos del ${day}: la UPV los enseñará cuando su tabla cambie de semana.`,
+            },
       ];
     }
     return found ? [base] : [];
