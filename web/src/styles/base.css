@@ -1,0 +1,166 @@
+/* Base del rediseño (T25): lo común a todas las pantallas.
+   Los valores salen de las variables de tokens.css (cárgalo antes). Las piezas
+   de §1-§8 son sistema/piezas.md tal cual: si cambian allí, cámbialas aquí.
+   Lo que es propio de una pantalla va en su archivo: semana.css (T26),
+   cola.css (T27), puerta.css (T28), amigos.css (T29). */
+
+/* ===== 1. Base (sistema/piezas.md §1) ===== */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--uso-fondo);
+  color: var(--uso-texto);
+  font: var(--uso-letra-cuerpo-font-weight) var(--uso-letra-cuerpo-font-size)/var(--uso-letra-cuerpo-line-height) var(--uso-letra-cuerpo-font-family);
+  font-variant-numeric: tabular-nums;
+}
+h1 { font: var(--uso-letra-t1-font-weight) var(--uso-letra-t1-font-size)/var(--uso-letra-t1-line-height) var(--uso-letra-t1-font-family); letter-spacing: var(--uso-letra-t1-letter-spacing); margin: 0; }
+h2 { font: var(--uso-letra-t2-font-weight) var(--uso-letra-t2-font-size)/var(--uso-letra-t2-line-height) var(--uso-letra-t2-font-family); letter-spacing: var(--uso-letra-t2-letter-spacing); margin: 0; }
+h3 { font: var(--uso-letra-t3-font-weight) var(--uso-letra-t3-font-size)/var(--uso-letra-t3-line-height) var(--uso-letra-t3-font-family); margin: 0; }
+.nota { margin: 0; font: var(--uso-letra-nota-font-weight) var(--uso-letra-nota-font-size)/var(--uso-letra-nota-line-height) var(--uso-letra-nota-font-family); color: var(--uso-texto-suave); }
+::selection { background: var(--uso-acento); color: var(--uso-sobre-acento); }
+:focus-visible { outline: var(--componente-foco-grosor) solid var(--componente-foco-color); outline-offset: var(--componente-foco-separacion); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ===== 2. Friso (cabecera) · DS-MARCO-01 (sistema/piezas.md §2) ===== */
+.friso { background: var(--componente-navegacion-fondo); color: var(--componente-navegacion-texto); position: relative; }
+.friso__barra { display: flex; align-items: center; gap: var(--base-espacio-3); min-height: var(--componente-navegacion-alto-minimo); padding: var(--base-espacio-3) var(--base-espacio-4); }
+.friso__estado { color: var(--componente-navegacion-texto); }
+.boton.boton--friso { background: transparent; color: var(--componente-navegacion-texto); border-color: var(--componente-navegacion-texto); }
+.boton.boton--friso:hover { background: var(--componente-navegacion-fondo-hover); }
+/* Sobre el rojo, el anillo de foco rojo no se ve: en el friso va en blanco. */
+.friso :focus-visible { outline-color: var(--uso-sobre-marco); }
+
+/* ===== 3. Botones · DS-BOTON-01, DS-A11Y-01/02 (sistema/piezas.md §3) ===== */
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: var(--base-espacio-2);
+  min-height: var(--componente-boton-alto-minimo); padding: var(--componente-boton-relleno-y) var(--componente-boton-relleno-x);
+  border-radius: var(--componente-boton-radio); border: var(--base-grosor-fino) solid var(--componente-boton-primario-borde);
+  background: var(--componente-boton-primario-fondo); color: var(--componente-boton-primario-texto);
+  font: var(--uso-letra-boton-font-weight) var(--uso-letra-boton-font-size)/var(--uso-letra-boton-line-height) var(--uso-letra-boton-font-family);
+  cursor: pointer; transition: background var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)); }
+.boton:hover { background: var(--componente-boton-primario-fondo-hover); }
+.boton--secundario { background: var(--componente-boton-secundario-fondo); color: var(--componente-boton-secundario-texto); border-color: var(--componente-boton-secundario-borde); }
+.boton--secundario:hover { background: var(--componente-boton-secundario-fondo-hover); }
+.boton:disabled { background: var(--componente-boton-desactivado-fondo); color: var(--componente-boton-desactivado-texto); border-color: var(--componente-boton-desactivado-borde); cursor: not-allowed; }
+
+/* ===== 4. Azulejo (la hora) · DS-AZULEJO-01/02 (sistema/piezas.md §4) ===== */
+.azulejo { position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--base-espacio-1);
+  min-height: var(--componente-azulejo-alto); padding: 0 var(--componente-azulejo-relleno-x); text-align: left;
+  border-radius: var(--componente-azulejo-radio); border: var(--base-grosor-fino) solid var(--componente-azulejo-libre-borde);
+  background: var(--componente-azulejo-libre-fondo); color: var(--componente-azulejo-libre-texto); font: inherit; cursor: pointer;
+  transition: transform var(--componente-azulejo-duracion) steps(2), background var(--componente-azulejo-duracion) steps(2); }
+.azulejo:hover { border-color: var(--uso-borde-control); }
+.azulejo:active { transform: translateY(var(--base-grosor-fino)); }
+.azulejo__hora { font: var(--uso-letra-t3-font-weight) var(--uso-letra-t3-font-size)/var(--uso-letra-t3-line-height) var(--uso-letra-t3-font-family); }
+.azulejo__estado { display: flex; align-items: center; gap: var(--base-espacio-2); font-size: var(--uso-letra-nota-font-size); }
+.azulejo__pip { width: var(--base-espacio-2); height: var(--base-espacio-2); border-radius: var(--base-radio-total); background: var(--componente-azulejo-libre-marca); }
+.azulejo--pocas .azulejo__pip { background: var(--componente-azulejo-pocas-marca); }
+.azulejo--lleno, .azulejo--cerrado { background: var(--componente-azulejo-lleno-fondo); border-color: var(--componente-azulejo-lleno-borde); color: var(--componente-azulejo-lleno-texto); cursor: not-allowed; }
+.azulejo--en-cola { background: var(--componente-azulejo-en-cola-fondo); border-color: var(--componente-azulejo-en-cola-borde); color: var(--componente-azulejo-en-cola-texto); }
+.azulejo__orden { position: absolute; inset: calc(-1 * var(--base-espacio-2)) auto auto calc(-1 * var(--base-espacio-2));
+  width: var(--base-espacio-5); height: var(--base-espacio-5); border-radius: var(--base-radio-total); display: grid; place-items: center;
+  background: var(--uso-texto); color: var(--uso-superficie); font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
+
+/* ===== 5. Campo · DS-CAMPO-01 (sistema/piezas.md §5) ===== */
+.campo { display: grid; gap: var(--base-espacio-1); }
+.campo__etiqueta { font-weight: var(--base-peso-fuerte); }
+.campo__control { min-height: var(--componente-campo-alto-minimo); padding: 0 var(--componente-campo-relleno-x); font: inherit; font-size: max(16px, 1rem);
+  background: var(--componente-campo-fondo); color: var(--componente-campo-texto); border: var(--base-grosor-fino) solid var(--componente-campo-borde); border-radius: var(--componente-campo-radio); }
+.campo__control[aria-invalid="true"] { border-color: var(--componente-campo-borde-error); }
+.campo__error { margin: 0; color: var(--componente-campo-texto-error); font-size: var(--uso-letra-nota-font-size); }
+.campo__control:disabled { background: var(--uso-desactivado-fondo); color: var(--uso-desactivado-texto); }
+
+/* ===== 6. Tarjeta (panel) (sistema/piezas.md §6) ===== */
+.tarjeta { background: var(--componente-tarjeta-fondo); color: var(--componente-tarjeta-texto); border: var(--base-grosor-fino) solid var(--componente-tarjeta-borde);
+  border-radius: var(--componente-tarjeta-radio); padding: var(--componente-tarjeta-relleno); }
+
+/* ===== 7. Aviso · DS-AVISO-01 (sistema/piezas.md §7) ===== */
+.aviso { margin: 0; padding: var(--componente-aviso-relleno); border-radius: var(--componente-aviso-radio); color: var(--componente-aviso-texto);
+  background: var(--componente-aviso-info-fondo); border: var(--base-grosor-fino) solid var(--componente-aviso-info-marca); }
+.aviso--exito { background: var(--componente-aviso-exito-fondo); border-color: var(--componente-aviso-exito-marca); }
+.aviso--atencion { background: var(--componente-aviso-atencion-fondo); border-color: var(--componente-aviso-atencion-marca); }
+.aviso--error { background: var(--componente-aviso-error-fondo); border-color: var(--componente-aviso-error-marca); }
+
+/* ===== 8. Selector de día (navegación de la semana) (sistema/piezas.md §8) ===== */
+.dias { display: flex; gap: var(--base-espacio-2); overflow-x: auto; scroll-snap-type: x mandatory; }
+.dias__dia { scroll-snap-align: start; min-height: var(--base-medida-tactil); padding: 0 var(--base-espacio-4); border-radius: var(--base-radio-total);
+  border: var(--base-grosor-fino) solid var(--uso-borde); background: var(--uso-superficie); color: var(--uso-texto); font: inherit; cursor: pointer; }
+.dias__dia[aria-current="true"] { background: var(--uso-texto); color: var(--uso-superficie); border-color: var(--uso-texto); }
+
+/* ===== 9. Utilidades y página (T25; de maqueta/plantilla.html) ===== */
+html { -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; }
+button { font: inherit; }
+[hidden] { display: none !important; }
+.oculto-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icono { width: var(--base-espacio-5); height: var(--base-espacio-5); flex: none; }
+.solo-escritorio { display: none; }
+.girando { display: inline-flex; animation: girar 900ms linear infinite; }
+@keyframes girar { to { transform: rotate(1turn); } }
+
+/* Logo (components/Logo.tsx): en el friso todo en blanco; en tono «color» la cabeza lleva el acento. */
+.logo { display: block; }
+.logo__cabeza { fill: var(--uso-acento); }
+
+/* Friso: marca y acciones. */
+.friso__marca { display: inline-flex; align-items: center; min-height: var(--base-medida-tactil); color: var(--componente-navegacion-texto); }
+.friso__marca .logo { height: var(--base-espacio-6); width: auto; }
+.friso__acciones { display: flex; align-items: center; gap: var(--base-espacio-1); margin-left: auto; }
+.boton-icono { position: relative; display: inline-grid; place-items: center; width: var(--base-medida-tactil); height: var(--base-medida-tactil);
+  border-radius: var(--base-radio-total); border: 0; padding: 0; background: transparent; color: var(--componente-navegacion-texto); cursor: pointer; flex: none; }
+.boton-icono:hover { background: var(--componente-navegacion-fondo-hover); }
+.insignia { position: absolute; top: var(--base-espacio-1); right: var(--base-espacio-1); min-width: var(--base-espacio-5); height: var(--base-espacio-5);
+  padding: 0 var(--base-espacio-1); border-radius: var(--base-radio-total); background: var(--uso-superficie); color: var(--uso-acento);
+  font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); display: grid; place-items: center; }
+
+/* Puente (T29): FriendsButton aún usa las clases viejas .icon-button/.icon-badge;
+   dentro del friso se ven como .boton-icono/.insignia. T29 lo borra al rehacer FriendsButton. */
+.friso .icon-button { width: var(--base-medida-tactil); height: var(--base-medida-tactil); background: transparent; box-shadow: none; color: var(--componente-navegacion-texto); }
+.friso .icon-button:hover { background: var(--componente-navegacion-fondo-hover); color: var(--componente-navegacion-texto); }
+.friso .icon-badge { top: var(--base-espacio-1); right: var(--base-espacio-1); background: var(--uso-superficie); color: var(--uso-acento); box-shadow: none; }
+
+/* Página: una columna en el móvil; semana a la izquierda y lateral a la derecha desde 900 px. */
+.pagina { max-width: 80rem; margin: 0 auto; padding: var(--base-espacio-6) var(--base-espacio-4) calc(var(--base-espacio-7) * 2.5);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-espacio-6); }
+.pagina > * { min-width: 0; }
+.pagina__semana { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-espacio-4); align-content: start; }
+.pagina__aviso { display: flex; align-items: center; gap: var(--base-espacio-3); }
+.pagina__aviso code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+.cabeza { display: grid; gap: var(--base-espacio-2); }
+.cabeza p { margin: 0; color: var(--uso-texto-suave); }
+.cabeza .aviso { color: var(--componente-aviso-texto); }
+.cabeza .estado { display: inline-flex; align-items: center; gap: var(--base-espacio-2); }
+.punto { width: var(--base-espacio-2); height: var(--base-espacio-2); border-radius: var(--base-radio-total); background: var(--uso-plazas); flex: none; }
+.punto--aviso { background: var(--uso-pocas); }
+.punto--error { background: var(--uso-error); }
+
+/* Barra inferior del móvil. */
+.barra-movil { position: fixed; inset: auto 0 0; z-index: 2; display: flex; align-items: center; gap: var(--base-espacio-3);
+  padding: var(--base-espacio-3) var(--base-espacio-4) calc(var(--base-espacio-3) + env(safe-area-inset-bottom));
+  background: var(--uso-superficie); border-top: var(--base-grosor-fino) solid var(--uso-borde); }
+.barra-movil__texto { display: grid; flex: 1; min-width: 0; }
+
+/* Diálogos genéricos (los usarán T28 y T29): <dialog class="dialogo">. */
+dialog.dialogo { width: min(100% - var(--base-espacio-6), 34rem); max-height: min(100dvh - var(--base-espacio-6), 46rem); padding: 0; border: 0;
+  border-radius: var(--base-radio-tarjeta); background: var(--uso-superficie); color: var(--uso-texto); box-shadow: var(--uso-sombra-dialogo); }
+dialog.dialogo::backdrop { background: color-mix(in srgb, var(--uso-texto) 45%, transparent); }
+.dialogo__cabeza { display: flex; align-items: center; gap: var(--base-espacio-3); padding: var(--base-espacio-4) var(--base-espacio-4) 0 var(--base-espacio-5); }
+.dialogo__cabeza h2 { flex: 1; }
+.dialogo__cuerpo { padding: var(--base-espacio-4) var(--base-espacio-5) var(--base-espacio-5); display: grid; gap: var(--base-espacio-5); }
+.cerrar { display: inline-grid; place-items: center; width: var(--base-medida-tactil); height: var(--base-medida-tactil); border-radius: var(--base-radio-total);
+  border: 0; background: transparent; color: var(--uso-texto); cursor: pointer; }
+.cerrar:hover { background: var(--uso-superficie-suave); }
+
+/* Móviles estrechos (≤384 px): el friso con las cuatro acciones de Supabase no cabe con el logo grande. */
+@media (max-width: 24em) {
+  .friso__barra { padding-inline: var(--base-espacio-3); gap: var(--base-espacio-1); }
+  .friso__marca .logo { height: var(--base-espacio-5); }
+}
+
+@media (min-width: 56.25em) {
+  .solo-escritorio { display: inline-flex; }
+  .solo-movil { display: none !important; }
+  .pagina { grid-template-columns: minmax(0, 1fr) 22rem; padding-bottom: var(--base-espacio-7); align-items: start; }
+  .cabeza, .pagina__aviso { grid-column: 1 / -1; }
+  .barra-movil { display: none; }
+}

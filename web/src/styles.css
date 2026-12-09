@@ -1,59 +1,40 @@
 /* Design tokens from the chosen direction: agenda layout, soft slate palette.
    Colours only cross-fade while the theme is switching (`.theming`), so hover
    and press stay instant. */
+/* CSS heredado (T25): el que aún usan los componentes que rehacen T26-T30.
+   La base nueva está en styles/base.css; esto se carga DESPUÉS y solo conserva
+   lo que esos componentes todavía necesitan. Cada tarea retira del archivo las
+   clases de sus componentes al rehacerlos; cuando no quede ninguna, se borra.
+
+   Las variables viejas son ahora alias de los tokens del sistema (claro y
+   oscuro salen solos de tokens.css), para que lo heredado ya use los colores
+   y las fuentes nuevos. Los hex sueltos que queden se retiran con cada pieza. */
 :root {
   --spring: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* For things that travel across the screen and should visibly get there. */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --bg: #eef1f6;
-  --card: #ffffff;
-  --ink: #1e2330;
-  --body: #454b59;
-  --muted: #5c6371;
-  --accent: #c23f5a;
-  --accent-ink: #b3374f;
-  --accent-soft: #fce9ee;
-  --accent-line: #f0c2cc;
-  --ok: #2e7552;
-  --ok-bg: #e3f2ea;
-  --ok-line: #bcdfcb;
-  --warn-bg: #fff3e6;
-  --warn-ink: #8a4b12;
-  --line: #dfe3ea;
-  --dot-empty: #9aa2b0;
-  --shadow: 0 1px 2px rgba(30, 35, 48, 0.06), 0 8px 24px rgba(30, 35, 48, 0.05);
-  --knob: #ffffff;
-  --knob-ink: #c23f5a;
-  --switch: #e2e6ee;
-
-  color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  --bg: #1c202b;
-  --card: #262b38;
-  --ink: #eef0f5;
-  --body: #c5cad6;
-  --muted: #a3a9b7;
-  --accent: #f08a9b;
-  --accent-ink: #f4a0ae;
-  --accent-soft: #3a2c37;
-  --accent-line: #5e3e4a;
-  --ok: #86d3a9;
-  --ok-bg: #23372f;
-  --ok-line: #3c6450;
-  --warn-bg: #3a3326;
-  --warn-ink: #e8c79a;
-  --line: #333948;
-  --dot-empty: #6b7386;
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
-  --knob: #262b38;
-  --knob-ink: #f4a0ae;
-  --switch: #333948;
-
-  color-scheme: dark;
+  --bg: var(--uso-fondo);
+  --card: var(--uso-superficie);
+  --ink: var(--uso-texto);
+  --body: var(--uso-texto);
+  --muted: var(--uso-texto-suave);
+  --accent: var(--uso-acento);
+  --accent-ink: var(--uso-acento);
+  --accent-soft: var(--uso-error-fondo);
+  --accent-line: var(--uso-borde);
+  --ok: var(--uso-exito);
+  --ok-bg: var(--uso-exito-fondo);
+  --ok-line: var(--uso-borde);
+  --warn-bg: var(--uso-aviso-fondo);
+  --warn-ink: var(--uso-aviso);
+  --line: var(--uso-borde);
+  --dot-empty: var(--uso-borde-control);
+  --shadow: var(--uso-sombra-tarjeta);
+  --knob: var(--uso-superficie);
+  --knob-ink: var(--uso-acento);
+  --switch: var(--uso-superficie-suave);
 }
 
 * {
@@ -72,10 +53,6 @@ body {
 }
 
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: "Figtree", -apple-system, "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -83,14 +60,6 @@ html.theming,
 html.theming * {
   transition: background-color 300ms var(--ease-out), color 300ms var(--ease-out),
     box-shadow 300ms var(--ease-out), border-color 300ms var(--ease-out);
-}
-
-h1,
-h2,
-h3 {
-  margin: 0;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
 }
 
 button,
@@ -115,87 +84,7 @@ button,
 .press:active {
   transform: scale(0.97);
 }
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 
-/* ---------- shell ---------- */
-.shell {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 28px 40px 48px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 36px;
-  align-items: start;
-}
-
-.topbar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-  padding-bottom: 8px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  font-size: 17px;
-  white-space: nowrap;
-}
-.brand .mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-.status.warn {
-  background: var(--warn-bg);
-  color: var(--warn-ink);
-}
-
-.demobar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  border-radius: 16px;
-  background: var(--warn-bg);
-  color: var(--warn-ink);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.demobar code {
-  font-size: 13px;
-  padding: 1px 5px;
-  border-radius: 6px;
-  background: rgba(127, 127, 127, 0.18);
-}
-
-/* ---------- theme toggle ---------- */
 /* Modal layer for re-entering UPV credentials from inside the app. Centred
    (not anchored to a trigger), so it scales from its own centre. */
 .sheet-backdrop {
@@ -697,75 +586,6 @@ button,
   .fd-skel {
     animation: none;
   }
-}
-
-.toggle {
-  position: relative;
-  width: 80px;
-  height: 44px;
-  border: 0;
-  padding: 0;
-  border-radius: 999px;
-  background: var(--switch);
-  box-shadow: var(--shadow);
-  flex: none;
-}
-.toggle .track-icon {
-  position: absolute;
-  top: 14px;
-  color: var(--muted);
-  display: flex;
-}
-.toggle .knob {
-  --knob-x: 0px;
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--knob);
-  color: var(--knob-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(20, 24, 34, 0.18);
-  transform: translateX(var(--knob-x));
-  transition: transform 220ms var(--ease-out);
-}
-:root[data-theme="dark"] .toggle .knob {
-  --knob-x: 36px;
-}
-.toggle:active .knob {
-  transform: translateX(var(--knob-x)) scale(0.92);
-}
-.toggle .ico {
-  position: absolute;
-  display: flex;
-  transition: transform 260ms var(--ease-out), opacity 200ms var(--ease-out);
-}
-.toggle .sun {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-}
-.toggle .moon {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.5);
-}
-:root[data-theme="dark"] .toggle .sun {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.5);
-}
-:root[data-theme="dark"] .toggle .moon {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-}
-
-.page-title {
-  /* Shrinks on phones so "Musculación · Campus Vera" stays on one or two lines. */
-  font-size: clamp(28px, 4.5vw, 40px);
-  font-weight: 600;
-  text-wrap: balance;
 }
 
 /* ---------- week bar ---------- */
@@ -1510,21 +1330,10 @@ button,
 }
 
 /* ---------- mobile ---------- */
-.mobilebar {
-  display: none;
-}
 
 @media (max-width: 900px) {
   /* The bottom bar already carries refreshing, so the header keeps only
      identity, state and the theme switch. */
-  .topbar .desktop-only {
-    display: none;
-  }
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
-    gap: 20px;
-  }
   .panel {
     position: static;
   }
@@ -1568,27 +1377,6 @@ button,
   .tag-enrolled {
     display: none;
   }
-  .mobilebar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--card) 86%, transparent);
-    backdrop-filter: blur(20px) saturate(180%);
-    border-top: 1px solid var(--line);
-    z-index: 5;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .mobilebar {
-    background: var(--card);
-    backdrop-filter: none;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1624,8 +1412,6 @@ button,
   }
   .press,
   .press:active,
-  .toggle .knob,
-  .toggle .ico,
   .bubble,
   .authgate-card,
   .authgate-step,
@@ -1742,15 +1528,6 @@ button,
 }
 
 /* 9 · The sample-data warning slides down into place. */
-.demobar {
-  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
-}
-@starting-style {
-  .demobar {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
 
 /* 10 · A bubble that just filled sends out one soft ring. */
 .bubble {
@@ -1804,8 +1581,7 @@ button,
     animation: none;
   }
   .queue-item,
-  .queue-row .queue-item,
-  .demobar {
+  .queue-row .queue-item {
     transition: opacity 150ms linear;
   }
   .queue-row {

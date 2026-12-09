@@ -22,5 +22,5 @@ function titleCase(text: string): string {
 export function describeActivity(activity: { name: string; campus: string }): string {
   const name = ACTIVITY_NAMES[activity.name] ?? titleCase(activity.name);
   const campus = CAMPUS_NAMES[activity.campus] ?? activity.campus;
-  return `${name} · Campus ${campus}`;
+  return `${name} · Campus de ${campus}`;
 }

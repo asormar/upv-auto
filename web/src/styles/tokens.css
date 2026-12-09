@@ -1,0 +1,4 @@
+/* Tokens del sistema de diseño. La fuente única es sistema/tokens.css (generado
+   desde sistema/tokens.json con tokens-css.py): se importa de allí, sin copia,
+   para que no se desincronice. No edites este archivo ni sistema/tokens.css a mano. */
+@import "../../../sistema/tokens.css";

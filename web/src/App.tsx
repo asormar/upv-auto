@@ -20,13 +20,15 @@ import { FriendsWeek } from "./components/FriendsWeek";
 import { RunNotice } from "./components/RunNotice";
 import { QueuePanel } from "./components/QueuePanel";
 import { QueuePanelSkeleton } from "./components/QueuePanelSkeleton";
+import { Logo } from "./components/Logo";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { WeekBar } from "./components/WeekBar";
-import { Alert, Clock, Key, Refresh, Shield, SignOut } from "./components/icons";
+import { Alert, Key, Refresh, SignOut } from "./components/icons";
 import { describeActivity } from "./activity";
 import { NextRun } from "./components/NextRun";
 import { nextRunAt, runPhase } from "./nextRun";
 import { useClock } from "./useClock";
+import { bookedWeekLabel, runLabel, tableReadLabel } from "./pageHead";
 import { buildDays } from "./scheduleView";
 import { completeWeek } from "./week";
 import { DEFAULT_TIMEZONE, zonedIsoDate } from "./zone";
@@ -261,8 +263,13 @@ export default function App() {
     "Cargando…"
   );
 
+  // Why the table may be stale or the last action failed, in the head's words.
+  const failure = error ?? refreshStatus.message;
+  const tableRead = schedule ? tableReadLabel(schedule.fetched_at, now, timeZone) : null;
+  const nextRunDate = nextRunMs === null ? null : new Date(nextRunMs);
+
   return (
-    <div className="shell">
+    <>
       {editingCredentials && (
         <Suspense fallback={null}>
           <CredentialsDialog
@@ -280,48 +287,38 @@ export default function App() {
           <FriendsDialog state={friends} onClose={() => setFriendsOpen(false)} />
         </Suspense>
       )}
-      {schedule?.demo && (
-        <div className="demobar">
-          <Alert />
-          <span>
-            <strong>Datos de ejemplo.</strong> Esto es la tabla de prueba del proyecto, no tu
-            cuenta de la UPV. Arranca sin <code>--demo</code> para ver tus grupos reales.
-          </span>
-        </div>
-      )}
-      <header className="topbar">
-        <span className="brand">
-          <span className="mark">
-            <Clock />
-          </span>
-          upv-auto
-        </span>
-        <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="cta ghost press desktop-only" onClick={refresh} disabled={refreshing}>
-            <span className={refreshing ? "spin" : undefined}>
-              <Refresh />
-            </span>
-            {refreshing ? "Actualizando…" : "Actualizar tabla"}
-          </button>
-          {error || refreshStatus.message ? (
-            <span className="status warn">
-              <Alert /> {error ?? refreshStatus.message}
-            </span>
-          ) : (
-            <span className="status">
-              <Shield /> Conectado a la UPV
-            </span>
-          )}
-          <ThemeToggle />
-          {BACKEND === "supabase" && (
-            <>
+      <header className="friso">
+        <div className="friso__barra">
+          <a className="friso__marca" href="./" aria-label="upv-auto, inicio">
+            <Logo />
+          </a>
+          <div className="friso__acciones">
+            <button
+              className="boton boton--friso solo-escritorio"
+              type="button"
+              onClick={refresh}
+              disabled={refreshing}
+              aria-busy={refreshing || undefined}
+            >
+              {refreshing ? (
+                <span className="girando">
+                  <Refresh />
+                </span>
+              ) : (
+                <Refresh />
+              )}
+              {refreshing ? "Actualizando…" : "Actualizar tabla"}
+            </button>
+            {BACKEND === "supabase" && (
               <FriendsButton
                 incoming={incomingRequests}
                 loading={friends.loading}
                 onOpen={() => setFriendsOpen(true)}
               />
+            )}
+            {BACKEND === "supabase" && (
               <button
-                className="icon-button press"
+                className="boton-icono"
                 type="button"
                 onClick={() => setEditingCredentials(true)}
                 title="Cambiar mis credenciales de la UPV"
@@ -329,8 +326,11 @@ export default function App() {
               >
                 <Key />
               </button>
+            )}
+            <ThemeToggle />
+            {BACKEND === "supabase" && (
               <button
-                className="icon-button press"
+                className="boton-icono"
                 type="button"
                 onClick={() => void signOut()}
                 title="Cerrar sesión"
@@ -338,76 +338,119 @@ export default function App() {
               >
                 <SignOut />
               </button>
-            </>
-          )}
-        </span>
+            )}
+          </div>
+        </div>
       </header>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>
-        {/* The week bar already names the day, so the heading names the activity. */}
-        <h1 className="page-title">
-          {schedule ? describeActivity(schedule.activity) : "Cargando…"}
-        </h1>
+      <main className="pagina" id="contenido">
+        {schedule?.demo && (
+          <p className="aviso aviso--atencion pagina__aviso" role="status">
+            <Alert size={20} />
+            <span>
+              <strong>Datos de ejemplo.</strong> Esto es la tabla de prueba del proyecto, no tu
+              cuenta de la UPV. Arranca sin <code>--demo</code> para ver tus grupos reales.
+            </span>
+          </p>
+        )}
 
-        <RunNotice phase={phase} timeZone={timeZone} />
+        <div className="cabeza">
+          {/* The week bar already names the day, so the heading names the activity. */}
+          <h1>{schedule ? describeActivity(schedule.activity) : "Cargando…"}</h1>
+          {schedule && nextRunDate && (
+            <p>
+              {bookedWeekLabel(nextRunDate, timeZone)} · {runLabel(nextRunDate, timeZone)}
+            </p>
+          )}
+          {refreshing ? (
+            <span className="estado nota" role="status">
+              <span className="punto punto--aviso" />
+              Actualizando la tabla de la UPV…
+            </span>
+          ) : failure ? (
+            <p className="aviso aviso--error" role="alert">
+              {failure}
+            </p>
+          ) : (
+            tableRead && (
+              <span className="estado nota">
+                <span className="punto" />
+                Tabla de la UPV {tableRead}
+              </span>
+            )
+          )}
+          <RunNotice phase={phase} timeZone={timeZone} />
+        </div>
 
-        <WeekBar days={days} activeIndex={dayIndex} onSelect={setDayIndex} />
+        <div className="pagina__semana">
+          <WeekBar days={days} activeIndex={dayIndex} onSelect={setDayIndex} />
 
-        {schedule ? (
-          <DayRail
-            slots={day?.slots ?? []}
+          {schedule ? (
+            <DayRail
+              slots={day?.slots ?? []}
+              busy={busy}
+              limitReached={limitReached}
+              closed={day?.closed}
+              notice={day?.notice}
+              onToggle={toggleSlot}
+            />
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {Array.from({ length: 6 }, (_, index) => (
+                <div className="skeleton" key={index} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {limits && config ? (
+          <QueuePanel
+            bookings={bookings}
+            days={days}
+            limits={limits}
+            nextRun={nextRun}
+            friends={
+              BACKEND === "supabase" && (
+                <FriendsWeek friends={friends.friends} days={days} bookings={bookings} />
+              )
+            }
             busy={busy}
-            limitReached={limitReached}
-            closed={day?.closed}
-            notice={day?.notice}
-            onToggle={toggleSlot}
+            emailNotifications={config.email_notifications}
+            justAdded={justAdded}
+            justRemoved={justRemoved}
+            onRemove={removeBooking}
           />
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {Array.from({ length: 6 }, (_, index) => (
-              <div className="skeleton" key={index} />
-            ))}
-          </div>
+          <QueuePanelSkeleton />
         )}
-      </section>
+      </main>
 
-      {limits && config ? (
-        <QueuePanel
-          bookings={bookings}
-          days={days}
-          limits={limits}
-          nextRun={nextRun}
-          friends={
-            BACKEND === "supabase" && (
-              <FriendsWeek friends={friends.friends} days={days} bookings={bookings} />
-            )
-          }
-          busy={busy}
-          emailNotifications={config.email_notifications}
-          justAdded={justAdded}
-          justRemoved={justRemoved}
-          onRemove={removeBooking}
-        />
-      ) : (
-        <QueuePanelSkeleton />
-      )}
-
-      <div className="mobilebar">
-        <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
-          <span style={{ fontSize: 15, fontWeight: 600 }}>
+      <div className="barra-movil" role="region" aria-label="Resumen">
+        <span className="barra-movil__texto">
+          <strong>
             {/* 8 · The count rolls to its new value. */}
             <NumberFlow value={bookings.length} />{" "}
-            {bookings.length === 1 ? "reserva" : "reservas"}
-          </span>
-          <span style={{ fontSize: 12, color: "var(--muted)" }}>{nextRun}</span>
+            {bookings.length === 1 ? "hora en tu cola" : "horas en tu cola"}
+          </strong>
+          <span className="nota">{nextRun}</span>
         </span>
-        <button className="cta press" onClick={refresh} disabled={refreshing}>
-          <span className={refreshing ? "spin" : undefined}>
+        <button
+          className="boton"
+          type="button"
+          onClick={refresh}
+          disabled={refreshing}
+          aria-busy={refreshing || undefined}
+        >
+          {refreshing ? (
+            <span className="girando">
+              <Refresh />
+            </span>
+          ) : (
             <Refresh />
-          </span>
-          Actualizar
+          )}
+          {refreshing ? "Actualizando…" : "Actualizar"}
         </button>
       </div>
-    </div>
+    </>
   );
 }
