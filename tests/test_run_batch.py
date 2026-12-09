@@ -1,17 +1,19 @@
 """Tests for `app.run_batch` (weekly-batch-booking spec: "Per-User Failure
 Isolation", "Per-User Result Recording", "Per-User Email Notification";
-booking-queue spec: "Empty Queue Is Valid").
+booking-queue spec: "Empty Queue Is Valid", "Parallel Multi-User Run").
 """
 
 from __future__ import annotations
 
+import threading
+import time
 from contextlib import nullcontext
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from fakes import FakeActivityTableClient, FakeAuthenticator, FakeClock, FakeNotifier, FakeVerifier, error, sanctioned, table
 
-from upv_auto.app.run_batch import run_batch
+from upv_auto.app.run_batch import BufferedNotifier, run_batch
 from upv_auto.config import AppConfig, UpvConfig, WindowConfig
 from upv_auto.app.book_slot import _MAX_MISSING_ROUNDS
 from upv_auto.domain.errors import AuthenticationBlocked, AuthenticationFailed, AuthenticationUnavailable
@@ -494,3 +496,105 @@ def test_one_users_system_failure_makes_the_run_red_even_if_the_others_are_fine(
 
     assert result == 1
     assert {u: s for u, _, s, _ in directory.results} == {"u-a": "booked", "u-b": "incomplete"}
+
+
+# -- every user runs at the same time ---------------------------------------------
+
+
+def _run_three_users(authenticator_factory, verifier_factory, table_client_factory) -> tuple[int, FakeUserDirectory]:
+    users = [make_user("u-a", "a"), make_user("u-b", "b"), make_user("u-c", "c")]
+    directory = FakeUserDirectory(users)
+    result = run_batch(
+        base_config(),
+        directory,
+        FakeCredentialOpener(),
+        authenticator_factory,
+        verifier_factory,
+        table_client_factory,
+        lambda user: FakeNotifier(),
+        FakeClock(datetime(2024, 1, 6, 10, 0, 0, tzinfo=TZ)),
+        RUN_ID,
+        skip_wait=True,
+    )
+    return result, directory
+
+
+def test_every_user_reads_the_table_and_books_at_the_same_time():
+    """weekly-batch-booking: "Parallel Multi-User Run". Each table read waits
+    on a barrier that only opens once all three users are reading at once: a
+    batch that booked users one after another would never get past it.
+    """
+    barrier = threading.Barrier(3, timeout=5)
+
+    class BarrierTable(FakeActivityTableClient):
+        def fetch_groups(self, session):
+            barrier.wait()
+            return super().fetch_groups(session)
+
+    def table_client_factory(config: AppConfig):
+        return nullcontext(
+            BarrierTable(
+                fetch_results=[table(MUS074="BOOKABLE")],
+                follow_results={"MUS074": [table(MUS074="ENROLLED")]},
+            )
+        )
+
+    result, directory = _run_three_users(
+        lambda config: FakeAuthenticator(), lambda config: FakeVerifier(valid=True), table_client_factory
+    )
+
+    assert result == 0
+    assert not barrier.broken
+    assert {u: s for u, _, s, _ in directory.results} == {"u-a": "booked", "u-b": "booked", "u-c": "booked"}
+
+
+def test_logins_and_session_checks_never_overlap_between_users():
+    """Logins stay one at a time even though booking is parallel: the CAS
+    never sees two of our logins at the same moment."""
+    active = 0
+    most_active = 0
+    counter = threading.Lock()
+
+    def step() -> None:
+        nonlocal active, most_active
+        with counter:
+            active += 1
+            most_active = max(most_active, active)
+        time.sleep(0.02)  # wide enough for an overlap to show if the lock were missing
+        with counter:
+            active -= 1
+
+    class CountingAuthenticator(FakeAuthenticator):
+        def login(self, credentials):
+            step()
+            return super().login(credentials)
+
+    class CountingVerifier(FakeVerifier):
+        def is_valid(self, session):
+            step()
+            return super().is_valid(session)
+
+    result, directory = _run_three_users(
+        lambda config: CountingAuthenticator(), lambda config: CountingVerifier(valid=True), make_factories()[2]
+    )
+
+    assert result == 0
+    assert most_active == 1
+    assert {u: s for u, _, s, _ in directory.results} == {"u-a": "booked", "u-b": "booked", "u-c": "booked"}
+
+
+# -- BufferedNotifier ---------------------------------------------------------------
+
+
+def test_buffered_notifier_buffers_instead_of_sending():
+    notifier = BufferedNotifier()
+
+    notifier.notify("first message")
+    notifier.notify("second message")
+
+    assert notifier.messages == ["first message", "second message"]
+    assert notifier.combined() == "first message\n\nsecond message"
+
+
+def test_buffered_notifier_combined_is_empty_for_no_messages():
+    assert BufferedNotifier().combined() == ""

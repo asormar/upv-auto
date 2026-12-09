@@ -8,10 +8,10 @@ Supabase holds identity, sealed credentials, queues, cached schedules, refresh r
 
 | Topic | Choice | Rejected | Rationale |
 |---|---|---|---|
-| Batch execution | One thread per user, gated by a fair `TurnScheduler`: exactly one user is active; `TurnTakingClock.sleep()` yields the turn | Run each user to completion; free-running threads; matrix | The window is 10:01–10:04, so running users to completion would starve user 2+ while user 1 retries. With turn-taking, UPV interactions still never overlap (the spec's "one at a time"), CAS logins stay serialized, and `BookSlotUseCase` is reused untouched |
-| Login timing | Each use case logs in during its first turn, then sleeps until the window opens | Explicit pre-login decorator | Logins already happen sequentially before 10:01, so no extra code is needed |
+| Batch execution | One free-running thread per user: every user logs in, waits and books at the same time (changed 2026-12-09, user's decision) | Turn-taking (`TurnScheduler`, the original design); run each user to completion; matrix | The window is 10:01–10:04 and the best groups go in seconds. Turn-taking put user N behind N−1 users' requests (~2 s each), so the last user booked last. Each user has their own UPV session, so parallel requests never mix; `BookSlotUseCase` is still reused untouched |
+| Login timing | Each use case logs in as soon as its thread starts, then sleeps until the window opens; a shared lock (`_OneAtATimeLogin`) keeps logins and session checks one at a time | Parallel logins | Logins happen around 09:49, long before 10:01, so serializing them costs no booking time, and the CAS keeps seeing the one-after-another pattern it has always accepted |
 | Per-user config | `dataclasses.replace(load_config(), credentials=…, bookings=…, email=None)` | New config loader | Global settings stay in `config.yaml` |
-| Notification | `BufferedNotifier` per user; one email per user, sent sequentially after all threads join | SMTP inside a turn | Keeps SMTP out of the window, sends one mail per user, and never mixes users |
+| Notification | `BufferedNotifier` per user; one email per user, sent sequentially after all threads join | SMTP inside the window | Keeps SMTP out of the window, sends one mail per user, and never mixes users |
 | Python Supabase client | httpx PostgREST adapter using the service-role key | supabase-py | httpx is already pinned, while supabase-py pulls in a heavy dependency tree |
 | Sealed format | base64 `crypto_box_seal(JSON{v,username,password})` plus a `key_id` | Encrypting inside the Edge Function | Only the runner holds the private key |
 | Key rotation | `SEAL_PRIVATE_KEYS` secret = JSON `{key_id: base64 sk}`; the front ships `VITE_SEAL_PUBLIC_KEY` and `VITE_SEAL_KEY_ID`; a stale `key_id` prompts re-entry; the old key is removed after one Saturday | Single fixed key | Rotation must invalidate old data, and the grace period avoids a missed Saturday |
@@ -47,7 +47,7 @@ The `validate_queue` trigger allows at most `max_per_activity` (6) bookings; alt
     refresh.yml: request -> unseal -> fetch_schedule -> schedules; status done|failed
     Realtime(refresh_requests) --> useRefreshStatus --> reload schedule
     cron-job.org 09:45 -> book.yml(book-all) -> batch_roster
-        -> turn-taking BookSlotUseCase per user -> batch_results -> one email per user
+        -> parallel BookSlotUseCase per user -> batch_results -> one email per user
 
 ## Log Hygiene (multi-user commands)
 
@@ -59,7 +59,7 @@ The `validate_queue` trigger allows at most `max_per_activity` (6) bookings; alt
 
 ## Timing Budget
 
-Setup takes about 3 minutes, so logins start around 09:49 at 20–40 s each and must finish before 10:01. That covers about 15 users; later users still book, just later. During the window each turn makes 1–2 requests. `timeout-minutes: 30` is kept, and the run ends around 10:06.
+Setup takes about 3 minutes, so logins start around 09:49 and, one at a time at about 7 s each, about 100 users finish before 10:01. In the window every user fetches the table at the same moment and follows their own booking links. `timeout-minutes: 30` is kept, and the run ends around 10:06.
 
 ## File Changes
 
@@ -68,7 +68,7 @@ Setup takes about 3 minutes, so logins start around 09:49 at 20–40 s each and 
 | `supabase/migrations/0001_multi_user.sql` | Create | Tables, RLS, trigger, `claim_refresh`, `batch_roster`, `keepalive`, Realtime publication |
 | `supabase/functions/refresh/index.ts`, `delete-account/index.ts` | Create | `getUser()`, then claim + dispatch or delete; CORS limited to the Pages origin |
 | `src/upv_auto/ports.py` | Modify | Add `UserDirectory`, `CredentialOpener` |
-| `src/upv_auto/app/turns.py` | Create | `TurnScheduler`, `TurnTakingClock`, `BufferedNotifier` |
+| `src/upv_auto/app/turns.py` | Create, later removed | `TurnScheduler`, `TurnTakingClock`; `BufferedNotifier` now lives in `run_batch.py` |
 | `src/upv_auto/app/run_batch.py`, `refresh_user.py` | Create | Multi-user services |
 | `src/upv_auto/adapters/supabase_rest.py` | Create | PostgREST repository |
 | `src/upv_auto/adapters/sealed_box.py` | Create | PyNaCl opener and keygen |
@@ -105,7 +105,7 @@ Result status values are `booked` (exit 0), `incomplete` (exit 1), `credentials_
 
 | Layer | What | Approach |
 |---|---|---|
-| Unit | Turn fairness and single active user, `BufferedNotifier`, `RedactingFilter`, sealed-box round trip, wrong or unknown key | pytest |
+| Unit | Users run in parallel, `BufferedNotifier`, `RedactingFilter`, sealed-box round trip, wrong or unknown key | pytest |
 | Integration | `run_batch`: user B's login fails while A and C book; empty queue produces no row and no mail; an exception stays isolated; `caplog` contains no codes or usernames | pytest + `tests/fakes.py` |
 | Integration | `supabase_rest` requests; `refresh_user` state transitions; rejection of a non-UUID `--request-id` | `httpx.MockTransport`, pytest |
 | Interop | A committed fixture sealed by libsodium-wrappers, opened with PyNaCl | pytest |
@@ -130,5 +130,5 @@ Delivery follows the proposal's six slices. Migration steps: the owner signs up 
 
 ## Open Questions
 
-- [x] Resolved: the spec's "one at a time" means no overlapping UPV interaction (turn-taking); the spec was updated to say so.
+- [x] Resolved: the spec's "one at a time" first meant no overlapping UPV interaction (turn-taking). On 2026-12-09 the user chose to book every user at the same time instead; the spec was updated to say so.
 - [ ] The throttle values (6 h, 5 min, 10/day) are design defaults; the specs leave them open.

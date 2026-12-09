@@ -2,24 +2,25 @@
 
 ## Purpose
 
-Run the Saturday UPV booking attempt for every eligible user in one GitHub Actions job, taking turns so that no two users talk to UPV at the same time, so that one user's failure never blocks another user's booking, and every user receives a recorded outcome and an email.
+Run the Saturday UPV booking attempt for every eligible user in one GitHub Actions job, with every user booking at the same time, so that one user's failure never blocks another user's booking, and every user receives a recorded outcome and an email.
 
 ## Requirements
 
-### Requirement: Turn-Taking Multi-User Run
-The system MUST process all users with a non-empty booking queue in one GitHub Actions run, reusing the existing single-identity booking engine per user. Users take turns: at any moment at most one user interacts with UPV, and a user yields its turn whenever the engine waits (before the window or between retry rounds), so every user gets attempts inside the booking window instead of waiting for earlier users to finish.
+### Requirement: Parallel Multi-User Run
+The system MUST process all users with a non-empty booking queue in one GitHub Actions run, reusing the existing single-identity booking engine per user. Every user books at the same time, each with its own UPV session, starting the moment the window opens, so a user's place in the roster never delays their booking. Logins happen before the window and stay one at a time, so UPV's login service never receives several of the batch's logins at once.
 
 #### Scenario: Batch processes all eligible users
 - GIVEN three users each with a non-empty queue
 - WHEN the Saturday batch runs
 - THEN the system attempts bookings for each of the three users inside the booking window
-- AND no two users interact with UPV at the same time
+- AND the three users book at the same time, not one after another
+- AND no two of their logins happen at the same moment
 - AND each user's attempt uses only that user's unsealed credentials and queue
 
-#### Scenario: A retrying user does not starve the others
+#### Scenario: A retrying user does not delay the others
 - GIVEN user 1's first choice is still unavailable when the window opens
 - WHEN user 1 waits before its next retry round
-- THEN users 2 and 3 get their turns before user 1 retries
+- THEN users 2 and 3 keep booking without waiting for user 1
 
 ### Requirement: Per-User Failure Isolation
 A failure while processing one user's booking (login failure, booking error, timeout) MUST NOT abort or skip processing for any other user in the batch.

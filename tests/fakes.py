@@ -14,7 +14,7 @@ class FakeClock:
     """A clock whose `sleep` advances virtual time instantly.
 
     Thread-safe (a lock guards `_now` and `sleep_calls`) so it can double as
-    the shared clock behind several `TurnTakingClock`s in multi-user tests.
+    the clock shared by every user thread in multi-user tests.
     """
 
     def __init__(self, start: datetime) -> None:

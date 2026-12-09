@@ -101,7 +101,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
 
     book_all_parser = subparsers.add_parser(
         "book-all",
-        help="Multi-user Saturday batch: every Supabase user with a non-empty queue, turn-taking.",
+        help="Multi-user Saturday batch: every Supabase user with a non-empty queue, all at the same time.",
     )
     book_all_parser.add_argument("--config", default="config.yaml")
     book_all_parser.add_argument(
@@ -220,7 +220,7 @@ def _seal_keygen(args: argparse.Namespace) -> int:
 
 def _book_all(args: argparse.Namespace) -> int:
     """Multi-user Saturday batch: every Supabase user with a non-empty queue,
-    processed turn-taking (weekly-batch-booking spec). Imported lazily so the
+    processed in parallel (weekly-batch-booking spec). Imported lazily so the
     single-user CLI still works without the 'multiuser' extra installed."""
     try:
         from upv_auto.adapters.log_redaction import RedactingFilter, configure_log_hygiene, mask_for_actions

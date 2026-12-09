@@ -2,14 +2,18 @@
 
 Processes every user with a non-empty queue in one GitHub Actions run.
 `BookSlotUseCase` is reused untouched, once per user, each in its own
-thread; `TurnScheduler`/`TurnTakingClock` (see `app.turns`) make sure no two
-users ever interact with UPV at the same time. A failure in one user's
+thread, and every thread runs at the same time: all users wait for the
+window and book in parallel, each with its own UPV session, so the last user
+in the roster books as early as the first. Logins are the exception: they
+happen well before the window, so they still go one at a time
+(`_OneAtATimeLogin`), which keeps the CAS seeing exactly the login pattern
+the batch has always had. A failure in one user's
 thread — login rejected, an unsealable credential, an unexpected exception —
 is recorded for that user only and never aborts the others (per-user
 failure isolation). Each user's outcome is buffered (`BufferedNotifier`) and
 only actually sent, one at a time, after every thread has joined, so SMTP
-stays out of the turn-taking window. The roster is read once at the start,
-so each user's queue is re-read right before their booking turn (see
+stays out of the booking window. The roster is read once at the start,
+so each user's queue is re-read right before they book (see
 `QUEUE_REREAD_LEAD_SECONDS`); a user who cleared it meanwhile books nothing
 and is recorded as `booked` (nothing left to get), the closest allowed status.
 """
@@ -23,10 +27,9 @@ from contextlib import AbstractContextManager
 from typing import Callable
 
 from upv_auto.app.book_slot import BookSlotUseCase, FailureKind
-from upv_auto.app.turns import BufferedNotifier, TurnScheduler, TurnTakingClock
 from upv_auto.config import AppConfig
 from upv_auto.domain.errors import CredentialsUnavailable
-from upv_auto.domain.models import BookingTarget, Credentials, UserRecord
+from upv_auto.domain.models import BookingTarget, Credentials, Session, UserRecord
 from upv_auto.ports import (
     ActivityTableClient,
     Authenticator,
@@ -83,10 +86,10 @@ def run_batch(
         logger.info("Batch roster is empty: nothing to do")
         return 0
 
-    scheduler = TurnScheduler([user.user_id for user in roster])
     notifiers: dict[str, BufferedNotifier] = {}
     all_ok = True
     lock = threading.Lock()
+    login_lock = threading.Lock()
 
     def worker(user: UserRecord, index: int) -> None:
         nonlocal all_ok
@@ -99,9 +102,9 @@ def run_batch(
                 total,
                 notifier=notifier,
                 config=config,
+                login_lock=login_lock,
                 directory=directory,
                 credential_opener=credential_opener,
-                scheduler=scheduler,
                 clock=clock,
                 authenticator_factory=authenticator_factory,
                 verifier_factory=verifier_factory,
@@ -127,7 +130,7 @@ def run_batch(
         thread.join()
 
     # SMTP happens here, sequentially, one real send per user, entirely
-    # outside the turn-taking window (design.md's "Notification" decision).
+    # outside the booking window (design.md's "Notification" decision).
     for index, user in enumerate(roster, start=1):
         buffered = notifiers.get(user.user_id)
         if buffered is None:
@@ -141,6 +144,49 @@ def run_batch(
     return 0 if all_ok else 1
 
 
+class BufferedNotifier:
+    """Buffers `notify()` calls instead of sending them immediately.
+
+    One per user during the batch: SMTP must stay out of the booking window
+    (design.md's "Notification" decision), so each user's outcome is buffered
+    here and the real send happens once, after every thread has joined.
+    """
+
+    def __init__(self) -> None:
+        self.messages: list[str] = []
+
+    def notify(self, text: str) -> None:
+        self.messages.append(text)
+
+    def combined(self) -> str:
+        """All buffered messages, most recent last, joined for a single email."""
+        return "\n\n".join(self.messages)
+
+
+class _OneAtATimeLogin:
+    """Wraps a user's authenticator and verifier so no two users log in at once.
+
+    The batch books in parallel, but logins (CAS form, then the session
+    check) take a shared lock: the CAS never sees several logins at the same
+    moment from the runner's IP, only the one-after-another pattern it has
+    always seen. The lock is held only for each request, never across the
+    retry waits, so one user's failing login never holds up the others.
+    """
+
+    def __init__(self, authenticator: Authenticator, verifier: SessionVerifier, lock: threading.Lock) -> None:
+        self._authenticator = authenticator
+        self._verifier = verifier
+        self._lock = lock
+
+    def login(self, credentials: Credentials) -> Session:
+        with self._lock:
+            return self._authenticator.login(credentials)
+
+    def is_valid(self, session: Session) -> bool:
+        with self._lock:
+            return self._verifier.is_valid(session)
+
+
 def _process_user(
     user: UserRecord,
     index: int,
@@ -148,9 +194,9 @@ def _process_user(
     *,
     notifier: BufferedNotifier,
     config: AppConfig,
+    login_lock: threading.Lock,
     directory: UserDirectory,
     credential_opener: CredentialOpener,
-    scheduler: TurnScheduler,
     clock: Clock,
     authenticator_factory: AuthenticatorFactory,
     verifier_factory: VerifierFactory,
@@ -159,7 +205,7 @@ def _process_user(
     skip_wait: bool,
     on_credentials_opened: OnCredentialsOpened | None,
 ) -> bool:
-    """Process one user's turn end to end. Always tries to record a result; never raises.
+    """Process one user end to end. Always tries to record a result; never raises.
 
     Returns False only for a failure of the system, which makes the run exit
     non-zero: an unexpected exception, a result that cannot be recorded (e.g. a
@@ -184,8 +230,6 @@ def _process_user(
         user_config = dataclasses.replace(
             config, credentials=credentials, bookings=user.bookings, email=None
         )
-        turn_clock = TurnTakingClock(user.user_id, scheduler, clock)
-
         def refresh_bookings() -> list[BookingTarget] | None:
             # The roster is a snapshot from batch start, but the web autosaves
             # every queue edit: re-read just before this user books. Booking
@@ -207,18 +251,15 @@ def _process_user(
             return fresh
 
         with table_client_factory(user_config) as table_client:
-            authenticator = authenticator_factory(user_config)
-            verifier = verifier_factory(user_config)
-
-            # The turn is acquired here (covers login too) and released
-            # internally by `turn_clock.sleep()` for the rest of the run.
-            scheduler.acquire(user.user_id)
+            login = _OneAtATimeLogin(
+                authenticator_factory(user_config), verifier_factory(user_config), login_lock
+            )
             use_case = BookSlotUseCase(
-                authenticator=authenticator,
-                verifier=verifier,
+                authenticator=login,
+                verifier=login,
                 table_client=table_client,
                 notifier=notifier,
-                clock=turn_clock,
+                clock=clock,
                 config=user_config,
                 refresh_bookings=refresh_bookings,
             )
@@ -248,11 +289,6 @@ def _process_user(
         logger.error("%s: unexpected error: %s", label, type(exc).__name__)
         status = "error"
         notifier.notify(f"Unexpected error while processing your booking: {type(exc).__name__}.")
-    finally:
-        # Always leave the rotation, whether or not this user ever acquired
-        # a turn — otherwise a user who fails before `scheduler.acquire()`
-        # would permanently block whoever is queued behind them.
-        scheduler.finish(user.user_id)
 
     logger.info("%s: finished with status %s", label, status)
     try:
