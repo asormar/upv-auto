@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import time
 from typing import Callable
 
 from upv_auto.app.fetch_schedule import DEFAULT_RETRY_DELAYS_SECONDS, fetch_schedule
@@ -35,6 +36,62 @@ logger = logging.getLogger(__name__)
 OnCredentialsOpened = Callable[[Credentials], None]
 
 
+class _TimingTableClient:
+    """Delegate that stamps the moment the table download starts.
+
+    `fetch_schedule` exposes no login-success callback (only
+    `on_login_failure`), so the first `fetch_groups` call is the boundary
+    between the login phase (authenticate, including its retries and
+    session verification) and the download phase.
+    """
+
+    def __init__(
+        self,
+        inner: ActivityTableClient,
+        marks: dict[str, float],
+        perf_counter: Callable[[], float],
+    ) -> None:
+        self._inner = inner
+        self._marks = marks
+        self._perf_counter = perf_counter
+
+    def fetch_groups(self, session):
+        self._marks.setdefault("fetch_started", self._perf_counter())
+        return self._inner.fetch_groups(session)
+
+    def follow_booking(self, session, group):
+        return self._inner.follow_booking(session, group)
+
+
+def _log_refresh_timings(
+    start: float, marks: dict[str, float], perf_counter: Callable[[], float]
+) -> None:
+    """Log one INFO line with the duration of each refresh phase.
+
+    Only durations are logged: never a request id, user id, email, or group
+    code, so the line is safe for the public workflow logs.
+    """
+    now = perf_counter()
+    credentials_end = marks.get("credentials", now)
+    fetch_done = marks.get("fetch_done", now)
+    fetch_started = marks.get("fetch_started")
+    save_started = marks.get("save_started")
+    credentials = max(0.0, credentials_end - start)
+    login = max(0.0, marks.get("fetch_started", fetch_done) - credentials_end)
+    fetch = max(0.0, fetch_done - fetch_started) if fetch_started is not None else 0.0
+    save = (
+        max(0.0, marks.get("save_done", now) - save_started) if save_started is not None else 0.0
+    )
+    logger.info(
+        "Refresh timings: credentials %.1fs, login %.1fs, fetch %.1fs, save %.1fs, total %.1fs",
+        credentials,
+        login,
+        fetch,
+        save,
+        max(0.0, now - start),
+    )
+
+
 def refresh_user(
     request_id: str,
     config: AppConfig,
@@ -47,6 +104,7 @@ def refresh_user(
     table_client: ActivityTableClient,
     *,
     on_credentials_opened: OnCredentialsOpened | None = None,
+    perf_counter: Callable[[], float] = time.perf_counter,
 ) -> int:
     """Fetch and cache one user's schedule for an already-claimed refresh request.
 
@@ -64,86 +122,106 @@ def refresh_user(
     the CLI can register the plaintext with `RedactingFilter` and emit
     GitHub Actions `::add-mask::` lines without this use case importing any
     adapter.
+
+    `perf_counter` is the monotonic clock used for the single
+    `Refresh timings:` INFO line logged at the end of every run (success or
+    failure); the `Clock` port has no monotonic reading, so it is injectable
+    here to let tests control the reported durations.
     """
+    start = perf_counter()
+    marks: dict[str, float] = {}
     try:
-        job = directory.claim_request(request_id)
-    except CredentialsUnavailable:
-        # Signed up, no UPV credentials saved yet (the sign-in refresh can
-        # reach this before the credentials form is submitted). Close the
-        # request so the web stops showing a pending refresh.
-        logger.warning("No stored credentials for this refresh request")
-        _finish(directory, request_id, ok=False, error_code="credentials_unavailable")
-        return 1
-    except Exception as exc:  # e.g. a PostgREST error: the request is still ours to close
-        logger.error("Could not claim the refresh request: %s", type(exc).__name__)
-        _finish(directory, request_id, ok=False, error_code="error")
-        return 1
-    if job is None:
-        logger.error("Refresh request not found or already finished")
-        return 1
+        try:
+            job = directory.claim_request(request_id)
+        except CredentialsUnavailable:
+            # Signed up, no UPV credentials saved yet (the sign-in refresh can
+            # reach this before the credentials form is submitted). Close the
+            # request so the web stops showing a pending refresh.
+            marks["credentials"] = perf_counter()
+            logger.warning("No stored credentials for this refresh request")
+            _finish(directory, request_id, ok=False, error_code="credentials_unavailable")
+            return 1
+        except Exception as exc:  # e.g. a PostgREST error: the request is still ours to close
+            marks["credentials"] = perf_counter()
+            logger.error("Could not claim the refresh request: %s", type(exc).__name__)
+            _finish(directory, request_id, ok=False, error_code="error")
+            return 1
+        if job is None:
+            marks["credentials"] = perf_counter()
+            logger.error("Refresh request not found or already finished")
+            return 1
 
-    try:
-        credentials = credential_opener.open(job.sealed_credentials, job.key_id)
-    except CredentialsUnavailable:
-        logger.warning("Could not unseal credentials for this refresh request")
-        _finish(directory, request_id, ok=False, error_code="credentials_unavailable")
-        return 1
+        try:
+            credentials = credential_opener.open(job.sealed_credentials, job.key_id)
+        except CredentialsUnavailable:
+            marks["credentials"] = perf_counter()
+            logger.warning("Could not unseal credentials for this refresh request")
+            _finish(directory, request_id, ok=False, error_code="credentials_unavailable")
+            return 1
+        marks["credentials"] = perf_counter()
 
-    if on_credentials_opened is not None:
-        on_credentials_opened(credentials)
+        if on_credentials_opened is not None:
+            on_credentials_opened(credentials)
 
-    # No bookings, no email: a refresh only reads the activity table.
-    user_config = dataclasses.replace(config, credentials=credentials, email=None)
+        # No bookings, no email: a refresh only reads the activity table.
+        user_config = dataclasses.replace(config, credentials=credentials, email=None)
 
-    login_failure: list[str] = []
+        login_failure: list[str] = []
 
-    try:
-        groups = fetch_schedule(
-            user_config,
-            authenticator,
-            verifier,
-            notifier,
-            clock,
-            table_client,
-            on_login_failure=login_failure.append,
-            # A one-off UPV 404/5xx on the activity table must not fail the
-            # refresh: retry the download twice (5s, 15s, via the injected
-            # clock) before reporting a fetch failure.
-            retry_delays_seconds=DEFAULT_RETRY_DELAYS_SECONDS,
-        )
-    except Exception as exc:  # one user's refresh must never crash the runner
-        logger.error("Unexpected error while refreshing: %s", type(exc).__name__)
-        _finish(directory, request_id, ok=False, error_code="error")
-        return 1
+        try:
+            groups = fetch_schedule(
+                user_config,
+                authenticator,
+                verifier,
+                notifier,
+                clock,
+                _TimingTableClient(table_client, marks, perf_counter),
+                on_login_failure=login_failure.append,
+                # A one-off UPV 404/5xx on the activity table must not fail the
+                # refresh: retry the download twice (5s, 15s, via the injected
+                # clock) before reporting a fetch failure.
+                retry_delays_seconds=DEFAULT_RETRY_DELAYS_SECONDS,
+            )
+        except Exception as exc:  # one user's refresh must never crash the runner
+            marks["fetch_done"] = perf_counter()
+            logger.error("Unexpected error while refreshing: %s", type(exc).__name__)
+            _finish(directory, request_id, ok=False, error_code="error")
+            return 1
+        marks["fetch_done"] = perf_counter()
 
-    if groups is None:
-        # Wrong UPV credentials are the user's to fix, so they must not read
-        # as "the UPV is down, we will retry".
-        reason = login_failure[0] if login_failure else ""
-        error_code = "credentials_rejected" if reason in ("rejected", "blocked") else "fetch_failed"
-        finished = _finish(directory, request_id, ok=False, error_code=error_code)
-        if reason == "rejected":
-            # The UPV rejected this user's password ("Login failed: ..." was
-            # already notified by `authenticate`, and the request is closed
-            # as failed above so the web shows the fix-your-credentials
-            # message). That is not a system failure, so the run exits 0 and
-            # `refresh.yml` stays green; only if closing the request itself
-            # failed (a Supabase error) is this a 1. A captcha/2FA block
-            # ("blocked") and every system failure still return 1.
-            return 0 if finished else 1
-        return 1
+        if groups is None:
+            # Wrong UPV credentials are the user's to fix, so they must not read
+            # as "the UPV is down, we will retry".
+            reason = login_failure[0] if login_failure else ""
+            error_code = "credentials_rejected" if reason in ("rejected", "blocked") else "fetch_failed"
+            finished = _finish(directory, request_id, ok=False, error_code=error_code)
+            if reason == "rejected":
+                # The UPV rejected this user's password ("Login failed: ..." was
+                # already notified by `authenticate`, and the request is closed
+                # as failed above so the web shows the fix-your-credentials
+                # message). That is not a system failure, so the run exits 0 and
+                # `refresh.yml` stays green; only if closing the request itself
+                # failed (a Supabase error) is this a 1. A captcha/2FA block
+                # ("blocked") and every system failure still return 1.
+                return 0 if finished else 1
+            return 1
 
-    try:
-        directory.save_schedule(job.user_id, groups)
-    except Exception as exc:  # the fetch worked but caching it did not: report a failed refresh
-        logger.error("Could not cache the schedule: %s", type(exc).__name__)
-        _finish(directory, request_id, ok=False, error_code="error")
-        return 1
+        marks["save_started"] = perf_counter()
+        try:
+            directory.save_schedule(job.user_id, groups)
+        except Exception as exc:  # the fetch worked but caching it did not: report a failed refresh
+            marks["save_done"] = perf_counter()
+            logger.error("Could not cache the schedule: %s", type(exc).__name__)
+            _finish(directory, request_id, ok=False, error_code="error")
+            return 1
+        marks["save_done"] = perf_counter()
 
-    if not _finish(directory, request_id, ok=True, error_code=None):
-        return 1
-    logger.info("Refresh finished: schedule cached")
-    return 0
+        if not _finish(directory, request_id, ok=True, error_code=None):
+            return 1
+        logger.info("Refresh finished: schedule cached")
+        return 0
+    finally:
+        _log_refresh_timings(start, marks, perf_counter)
 
 
 def _finish(directory: UserDirectory, request_id: str, *, ok: bool, error_code: str | None) -> bool:

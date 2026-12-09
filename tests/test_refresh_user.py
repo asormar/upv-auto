@@ -9,6 +9,7 @@ GitHub Actions `workflow_dispatch` input, so the CLI must never trust it).
 
 from __future__ import annotations
 
+import logging
 from contextlib import nullcontext
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -19,7 +20,7 @@ from upv_auto.__main__ import _sync_settings, main
 from upv_auto.app.refresh_user import refresh_user
 from upv_auto.config import AppConfig, UpvConfig, WindowConfig
 from upv_auto.domain.errors import CredentialsUnavailable
-from upv_auto.domain.models import Activity, Credentials, RefreshJob
+from upv_auto.domain.models import Activity, Credentials, RefreshJob, Session
 
 TZ = ZoneInfo("Europe/Madrid")
 REQUEST_ID = "5c1f6f0a-2b3c-4d5e-8f9a-1234567890ab"
@@ -382,3 +383,120 @@ def test_a_failing_settings_sync_only_logs_a_warning(caplog):
         _sync_settings(SettingsFail(), base_config())  # must not raise
 
     assert "Could not sync app_settings" in caplog.text
+
+
+# -- app.refresh_user: phase timings ---------------------------------------
+
+
+class FakePerfCounter:
+    """Monotonic fake: time only moves when a collaborator advances it."""
+
+    def __init__(self) -> None:
+        self.value = 0.0
+
+    def __call__(self) -> float:
+        return self.value
+
+    def advance(self, seconds: float) -> None:
+        self.value += seconds
+
+
+class TimedWorkingOpener(WorkingOpener):
+    def __init__(self, perf_counter: FakePerfCounter) -> None:
+        self._perf_counter = perf_counter
+
+    def open(self, sealed: str, key_id: str) -> Credentials:
+        self._perf_counter.advance(0.1)
+        return super().open(sealed, key_id)
+
+
+class TimedAuthenticator(FakeAuthenticator):
+    def __init__(self, perf_counter: FakePerfCounter, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._perf_counter = perf_counter
+
+    def login(self, credentials) -> Session:
+        self._perf_counter.advance(2.0)
+        return super().login(credentials)
+
+
+class TimedTableClient(FakeActivityTableClient):
+    def __init__(self, perf_counter: FakePerfCounter, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._perf_counter = perf_counter
+
+    def fetch_groups(self, session):
+        self._perf_counter.advance(3.0)
+        return super().fetch_groups(session)
+
+
+class TimedSaveDirectory(FakeUserDirectory):
+    def __init__(self, perf_counter: FakePerfCounter, job: RefreshJob) -> None:
+        super().__init__(job)
+        self._perf_counter = perf_counter
+
+    def save_schedule(self, user_id: str, groups) -> None:
+        self._perf_counter.advance(0.4)
+        super().save_schedule(user_id, groups)
+
+
+def _timing_lines(caplog) -> list[str]:
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.getMessage().startswith("Refresh timings:")
+    ]
+
+
+def test_refresh_logs_phase_timings_on_success(caplog):
+    perf_counter = FakePerfCounter()
+    directory = TimedSaveDirectory(perf_counter, job=make_job())
+
+    with caplog.at_level(logging.INFO, logger="upv_auto.app.refresh_user"):
+        result = refresh_user(
+            REQUEST_ID,
+            base_config(),
+            directory,
+            TimedWorkingOpener(perf_counter),
+            TimedAuthenticator(perf_counter),
+            FakeVerifier(valid=True),
+            FakeNotifier(),
+            FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ)),
+            TimedTableClient(perf_counter, fetch_results=[table(MUS074="BOOKABLE")]),
+            perf_counter=perf_counter,
+        )
+
+    assert result == 0
+    (line,) = _timing_lines(caplog)
+    assert line == "Refresh timings: credentials 0.1s, login 2.0s, fetch 3.0s, save 0.4s, total 5.5s"
+    # Public logs: no request/user id or group code may leak into the line.
+    assert REQUEST_ID not in line
+    assert "u-1" not in line
+    assert "MUS074" not in line
+
+
+def test_refresh_logs_phase_timings_on_failure(caplog):
+    from upv_auto.domain.errors import AuthenticationFailed
+
+    perf_counter = FakePerfCounter()
+    directory = FakeUserDirectory(job=make_job())
+
+    with caplog.at_level(logging.INFO, logger="upv_auto.app.refresh_user"):
+        result = refresh_user(
+            REQUEST_ID,
+            base_config(),
+            directory,
+            TimedWorkingOpener(perf_counter),
+            TimedAuthenticator(perf_counter, error=AuthenticationFailed("bad credentials")),
+            FakeVerifier(valid=True),
+            FakeNotifier(),
+            FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ)),
+            TimedTableClient(perf_counter, fetch_results=[]),
+            perf_counter=perf_counter,
+        )
+
+    assert result == 0  # rejected password: user-fixable, still a failed request
+    assert directory.finished == [(REQUEST_ID, False, "credentials_rejected")]
+    (line,) = _timing_lines(caplog)
+    assert line == "Refresh timings: credentials 0.1s, login 2.0s, fetch 0.0s, save 0.0s, total 2.1s"
+    assert REQUEST_ID not in line
