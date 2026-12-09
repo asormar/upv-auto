@@ -1,11 +1,11 @@
-import { useId, useMemo, useState, type CSSProperties } from "react";
+import { useId, useMemo, useState } from "react";
 import type { Booking, Day, Friend } from "../api";
 import {
   buildFriendRows,
-  coincidingFriends,
   formatTime,
   hasBookings,
   type FriendRow,
+  type Range,
 } from "../friendsWeek";
 import { Avatar } from "./Avatar";
 import { Chevron } from "./icons";
@@ -13,13 +13,13 @@ import { Chevron } from "./icons";
 const STORAGE_KEY = "upv-auto-friends-open";
 const MAX_AVATARS = 3;
 
-// Column headers, and the day names a screen reader gets in their place.
+// Column headers (maqueta texto 12), and the day names a screen reader gets.
 const COLUMNS = [
-  { short: "L", name: "lunes" },
-  { short: "MA", name: "martes" },
-  { short: "MI", name: "miércoles" },
-  { short: "J", name: "jueves" },
-  { short: "V", name: "viernes" },
+  { short: "Lun", name: "lunes" },
+  { short: "Mar", name: "martes" },
+  { short: "Mié", name: "miércoles" },
+  { short: "Jue", name: "jueves" },
+  { short: "Vie", name: "viernes" },
 ] as const;
 
 function readOpen(): boolean {
@@ -38,18 +38,17 @@ function writeOpen(open: boolean) {
   }
 }
 
-/** "Marta", "Marta y Lucía", "Marta, Lucía y 1 más". */
-function nameList(rows: FriendRow[]): string {
-  const names = rows.map((row) => row.alias);
-  if (names.length <= 2) return names.join(" y ");
-  const rest = names.length - 2;
-  return `${names[0]}, ${names[1]} y ${rest} más`;
+/** Whether two ranges on the same weekday overlap. */
+function overlaps(range: Range, mine: Range[]): boolean {
+  return mine.some((own) => range.start < own.end && own.start < range.end);
 }
 
 /**
- * Where the user's accepted friends have booked next week, one row each.
- * Read-only: friends are managed in `FriendsDialog`. Renders nothing until
- * there is at least one.
+ * Where the user's accepted friends have booked next week, one row each, as
+ * a table (maqueta): weekday columns Lun…Vie, each hour a tramo, and the
+ * hours that coincide with the user's own queue in red. Read-only: friends
+ * are managed in `FriendsDialog`. Renders nothing until there is a friend.
+ * The card folds and unfolds; the header shows at most MAX_AVATARS avatars.
  */
 export function FriendsWeek({
   friends,
@@ -64,7 +63,24 @@ export function FriendsWeek({
   const bodyId = useId();
 
   const rows = useMemo(() => buildFriendRows(friends, days), [friends, days]);
-  const together = useMemo(() => coincidingFriends(rows, days, bookings), [rows, days, bookings]);
+  // My own queue as a row, so each friend's tramo can be marked when it
+  // overlaps one of my hours (alternatives are a fallback, not a plan).
+  const mine = useMemo(
+    () =>
+      buildFriendRows(
+        [
+          {
+            id: "yo",
+            alias: "Tú",
+            relation: "friend",
+            group_codes: bookings.map((booking) => booking.group_code),
+            avatar: null,
+          },
+        ],
+        days,
+      )[0]?.cells ?? [],
+    [bookings, days],
+  );
 
   if (rows.length === 0) return null;
 
@@ -78,94 +94,80 @@ export function FriendsWeek({
   };
 
   return (
-    <div className={`card friends${open ? " open" : ""}`}>
+    <section className="tarjeta amigos-semana-tarjeta" aria-labelledby="t-amigos-semana">
       <button
-        className="friends-head press"
+        className="amigos-cabeza"
         type="button"
         onClick={toggle}
         aria-expanded={open}
         aria-controls={bodyId}
       >
-        <span className="fw-avatars">
-          {shown.map((row) => (
+        <span className="amigos-avatares">
+          {shown.map((row: FriendRow) => (
             <Avatar key={row.id} name={row.alias} src={row.avatar} />
           ))}
           {hidden > 0 && (
-            <span className="avatar fw-more" aria-hidden="true">
+            <span className="avatar amigos-mas" aria-hidden="true">
               +{hidden}
             </span>
           )}
         </span>
-        <span className="friends-summary">
-          <span className="friends-title">
-            {booked.length === 0
-              ? "Tus amigos aún no tienen reservas"
-              : `${booked.length} ${booked.length === 1 ? "amigo" : "amigos"} con reservas la semana que viene`}
-          </span>
-          {together.length > 0 && (
-            <span className="friends-sub">Coincides con {nameList(together)}</span>
-          )}
+        <span className="amigos-titulo" id="t-amigos-semana">
+          Tus amigos la semana que viene
         </span>
-        <span className="friends-chevron">
+        <span className="amigos-chevron" aria-hidden="true">
           <Chevron />
         </span>
       </button>
 
-      <div className="friends-body" id={bodyId}>
-        <div className="friends-clip">
-          <div
-            className="fw-table"
-            role="table"
-            aria-label="Reservas de tus amigos la semana que viene"
-          >
-            <div className="fw-row fw-head" role="row">
-              {/* Holds the name column's place; absolutely positioned text would not. */}
-              <span role="columnheader">
-                <span className="visually-hidden">Amigo</span>
-              </span>
+      <div id={bodyId} hidden={!open}>
+        <table className="amigos-semana">
+          <caption className="oculto-lector">Horas de tus amigos la semana que viene</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="oculto-lector">Amigo</span>
+              </th>
               {COLUMNS.map((column) => (
-                <span key={column.name} role="columnheader" aria-label={column.name}>
+                <th key={column.name} scope="col">
                   {column.short}
-                </span>
+                </th>
               ))}
-            </div>
-            {rows.map((row, index) => (
-              <div
-                className="fw-row fw-friend"
-                role="row"
-                key={row.id}
-                style={{ "--i": Math.min(index, 8) } as CSSProperties}
-              >
-                <span className="fw-name" role="rowheader" title={row.alias}>
-                  <Avatar name={row.alias} src={row.avatar} size={24} />
-                  <span className="fw-alias">{row.alias}</span>
-                </span>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row">
+                  <span className="persona">
+                    <Avatar name={row.alias} src={row.avatar} />
+                    <span className="persona-alias">{row.alias}</span>
+                  </span>
+                </th>
                 {row.cells.map((ranges, weekday) => (
-                  <span className="fw-cell" role="cell" key={COLUMNS[weekday].name}>
-                    {ranges.length === 0 ? (
-                      <span className="fw-bubble empty" aria-hidden="true" />
-                    ) : (
-                      ranges.map((range) => (
+                  <td key={COLUMNS[weekday].name}>
+                    {ranges.map((range) => {
+                      const coincides = overlaps(range, mine[weekday] ?? []);
+                      return (
                         <span
-                          className="fw-bubble num"
+                          className={`tramo nota${coincides ? " tramo--coincide" : ""}`}
                           role="img"
                           key={range.start}
-                          aria-label={`${row.alias}, ${COLUMNS[weekday].name}, de ${formatTime(range.start)} a ${formatTime(range.end)}`}
+                          title={coincides ? "Coincidís" : undefined}
+                          aria-label={`${row.alias}, ${COLUMNS[weekday].name}, de ${formatTime(range.start)} a ${formatTime(range.end)}${coincides ? ", coincidís" : ""}`}
                         >
-                          <span>{formatTime(range.start)}</span>
-                          <span className="fw-to" aria-hidden="true" />
-                          <span>{formatTime(range.end)}</span>
+                          {formatTime(range.start)}
                         </span>
-                      ))
-                    )}
-                  </span>
+                      );
+                    })}
+                  </td>
                 ))}
-              </div>
+              </tr>
             ))}
-          </div>
-          <p className="fw-legend">Cada cuadro es un tramo: de la hora de arriba a la de abajo.</p>
-        </div>
+          </tbody>
+        </table>
+        <p className="nota">En rojo, las horas en las que coincidís.</p>
       </div>
-    </div>
+    </section>
   );
 }

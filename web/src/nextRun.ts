@@ -95,16 +95,18 @@ export function formatRunDay(date: Date, timeZone: string = DEFAULT_TIMEZONE): s
 }
 
 export interface Remaining {
+  days: number;
   hours: number;
   minutes: number;
   seconds: number;
 }
 
-/** Hours are not folded into days, so it reads as one countdown: 70:45:53. */
+/** Days kept apart, so it reads as one countdown: 2 d 21:43:08 (maqueta, texto 11). */
 export function splitRemaining(milliseconds: number): Remaining {
   const total = Math.max(0, Math.floor(milliseconds / 1000));
   return {
-    hours: Math.floor(total / 3600),
+    days: Math.floor(total / 86400),
+    hours: Math.floor((total % 86400) / 3600),
     minutes: Math.floor((total % 3600) / 60),
     seconds: total % 60,
   };
