@@ -25,7 +25,7 @@ Base: INVENTARIO.md (lo que existe hoy) y PRODUCT.md. Solo texto; el rediseño n
 - **Amigos**: abrir → ver solicitudes recibidas (insignia en la cabecera) → aceptar o rechazar; añadir con un código de 8 caracteres; copiar o compartir el propio; quitar un amigo (con segunda pulsación); ver en el panel a qué horas van los amigos y dónde coincidís.
 - **Perfil**: foto (recorte cuadrado) y alias (1-24 caracteres).
 - **Tema** claro/oscuro; **cerrar sesión**.
-- **Semana con festivo**: el día festivo de la semana reservada se ve pero no se puede añadir; un festivo que la UPV oculta en la semana actual enseña los horarios habituales como no disponibles.
+- **Semana con festivo**: el día festivo de la semana reservada se ve pero no se puede añadir; un festivo que la UPV oculta en la semana actual no afecta a la reservada: ese día enseña sus horarios habituales, se puede poner en la cola y su aviso dice que se reserva con normalidad, sin nombrar el festivo.
 - **Antes y durante el sábado**: desde 20 min antes, aviso de hasta cuándo cuentan los cambios; el minuto previo y hasta el cierre, «ya está en marcha».
 
 ## Estados que cada pantalla tiene que enseñar

@@ -101,9 +101,11 @@ export function completeWeek(
       ];
     }
     if (!found && hiddenBy) {
+      // The holiday is in the week the table shows, not in the booked one: the
+      // booked day is an ordinary day, so the notice does not mention it.
       const raw = typicalGroups(codacti, index, name);
       const usual = raw ? (buildDays(raw, bookings)[0]?.slots ?? []) : [];
-      const why = `la UPV oculta este ${name.toLowerCase()} por el festivo (${hiddenBy})`;
+      const day = `${name.toLowerCase()} ${bookedDate.getUTCDate()}`;
       return [
         {
           ...base,
@@ -111,8 +113,8 @@ export function completeWeek(
           typical: usual.length > 0,
           notice:
             usual.length > 0
-              ? `Horarios habituales del ${name.toLowerCase()}: ${why}. Las plazas se abren el sábado, así que aún no se puede ver su disponibilidad.`
-              : `Aún no hay grupos del ${name.toLowerCase()}: ${why} y no vuelven a su tabla hasta que cambie de semana.`,
+              ? `El ${day} se reserva con normalidad. Ves su horario habitual: sus plazas libres se verán el sábado.`
+              : `Aún no se ven los grupos del ${day}: la UPV los enseñará cuando su tabla cambie de semana.`,
         },
       ];
     }
