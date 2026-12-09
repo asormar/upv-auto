@@ -24,6 +24,7 @@ import uuid
 from pathlib import Path
 
 from upv_auto.adapters.httpx_booking import HttpxActivityTableClient
+from upv_auto.adapters.httpx_cas_auth import FallbackAuthenticator, HttpxCasAuthenticator
 from upv_auto.adapters.httpx_session import HttpxSessionVerifier
 from upv_auto.adapters.playwright_auth import PlaywrightCasAuthenticator
 from upv_auto.adapters.system_clock import SystemClock
@@ -346,7 +347,12 @@ def _refresh(args: argparse.Namespace) -> int:
         # Saturday batch ever runs.
         _sync_settings(directory, config)
         with HttpxActivityTableClient(activity=config.activity) as table_client:
-            authenticator = PlaywrightCasAuthenticator(entry_url=config.upv.entry_url)
+            # CAS login over HTTP, no browser (the workflow installs none); the
+            # Playwright login is only a lazy fallback if the CAS form changes.
+            authenticator = FallbackAuthenticator(
+                HttpxCasAuthenticator(entry_url=config.upv.entry_url),
+                lambda: PlaywrightCasAuthenticator(entry_url=config.upv.entry_url),
+            )
             verifier = HttpxSessionVerifier(session_check_url=config.upv.session_check_url)
             return refresh_user(
                 request_id,

@@ -30,23 +30,12 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # No browser: the CAS login is done over HTTP (httpx). `pip` still pulls
+      # the playwright Python package (tiny) but no Chromium or system libs are
+      # installed, so the browser fallback, if ever triggered, fails clean as
+      # "login unavailable" instead of launching.
       - name: Install package
         run: pip install ".[multiuser]"
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
-
-      - name: Install Playwright browser (cache miss)
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: python -m playwright install --with-deps chromium
-
-      - name: Install Playwright OS deps (cache hit)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: python -m playwright install-deps chromium
 
       - name: Refresh
         env:

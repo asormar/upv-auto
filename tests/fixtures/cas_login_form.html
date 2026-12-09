@@ -1,0 +1,709 @@
+<!DOCTYPE html><html lang="es-ES">
+
+
+
+<head>
+
+    <meta charset="UTF-8" /><meta http-equiv="X-UA-Compatible" content="IE=edge" /><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" /><title>Universitat Politècnica de València - Iniciar sesión</title>
+    
+
+        <link rel="stylesheet" type="text/css" href="/cas/webjars/normalize.css/8.0.1/normalize-112272e51c80ffe5bd01becd2ce7d656.css" /><link rel="stylesheet" type="text/css" href="/cas/webjars/bootstrap/5.3.8/css/bootstrap-grid.min-895b9494c7178ac12ad9c56d81305665.css" /><link rel="stylesheet" type="text/css" href="/cas/webjars/material-components-web/14.0.0/dist/material-components-web.min-9da9033e8d04504fe54b3dbb1298fd78.css" /><link rel="stylesheet" type="text/css" href="/cas/webjars/mdi__font/7.4.47/css/materialdesignicons.min-2c83c4bce691e18f82409f87b2bf84e4.css" /><link rel="stylesheet" type="text/css" href="/cas/webjars/datatables/2.3.2/css/dataTables.dataTables-86c98d6ce5aa289ccf4492ac3a785fad.css" /><link rel="stylesheet" type="text/css" href="/cas/themes/upv/css/cas-08ad8d6738f609ba5d3792d340ea133a.css" /><link rel="shortcut icon" href="/cas/themes/upv/images/favicon-9b0442755a5dd7da82d968384f97751a.ico" /></head>
+
+
+
+<body onload="onUPVPageLoad()">
+
+    <script type="text/javascript" src="/cas/webjars/jquery/3.7.1/jquery.min-2c872dbe60f4ba70fb85356113d8b35e.js"></script>
+<script type="text/javascript" src="/cas/webjars/datatables/2.3.2/js/dataTables-8e31487c41abe2938c55b5dcde42a604.js"></script>
+<script type="text/javascript" src="/cas/webjars/clientjs/0.2.1/dist/client.min-5b6a46b3fb2ab9307d013def98fd7289.js"></script>
+
+<script type="text/javascript" src="/cas/webjars/material-components-web/14.0.0/dist/material-components-web.min-3c99031127092dd1984f2e3aa6aeed8b.js"></script>
+<script type="text/javascript" src="/cas/js/cas-cd46228f2a9b608731f0c9dacfb9758c.js"></script>
+<script type="text/javascript" src="/cas/js/material-b55ff53584b5e775934a54f8a5dd3ba8.js"></script>
+<script type="text/javascript" src="/cas/themes/upv/js/cas-aeb9e561ece8ddee9ede2658e465a952.js"></script>
+<script>
+    if (typeof resourceLoadedSuccessfully === "function") {
+        resourceLoadedSuccessfully();
+    }
+    let trackGeoLocation = false;
+</script>
+
+<script>
+
+        function passwordToggleReveal() {
+
+            document.querySelectorAll('input.login-password').forEach(input => {
+
+                input.type = input.type === 'password' ? 'text' : 'password';
+
+            });
+
+        }
+
+    </script>
+
+
+
+    <header id="UPVHeader">
+
+    <nav class="lang-selector" role="toolbar" aria-label="Selección de idioma">
+
+        <a href="#" role="button" tabindex="0" aria-label="Valencià" onclick="changeLanguage('va'); return false;"
+
+            class="lang-link">
+
+            VA
+
+        </a>
+
+        <a href="#" role="button" tabindex="0" aria-label="Español" onclick="changeLanguage('es'); return false;"
+
+            class="lang-link">
+
+            ES
+
+        </a>
+
+        <a href="#" role="button" tabindex="0" aria-label="English" onclick="changeLanguage('en'); return false;"
+
+            class="lang-link">
+
+            EN
+
+        </a>
+
+        
+
+        <script>
+
+            function changeLanguage(locale) {
+
+                let url = new URL(window.location.href);
+
+                url.searchParams.set('locale', locale);
+
+                window.location.href = url.toString();
+
+            }
+
+        </script>
+
+        
+
+    </nav>
+
+    <div class="header-title">
+
+        <a href="https://www.upv.es" title="Página principal de la Universitat Politècnica de València" aria-label="Página principal de la Universitat Politècnica de València">
+
+            <i class="logo"></i>
+
+            <i class="logo-mobile">
+
+                <svg role="img" aria-label="Logo Universitat Politècnica de València" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812.37 285.47"><defs><style>.cls-1{fill:#cc5450;}</style></defs><g id="Capa_2" data-name="Capa 2"><g id="Capa_1-2" data-name="Capa 1"><path class="cls-1" d="M63.37,285.47H192c12.48-5,23.16-11.68,31.79-20.24Q255,234.27,255,167V0H179.33V156.67c0,8.43-.34,17-1,25.82a67.52,67.52,0,0,1-6,23.89A41.85,41.85,0,0,1,157,223.77q-10.29,6.66-29.3,6.68t-29.49-6.68a39.88,39.88,0,0,1-15.35-17.39,70.09,70.09,0,0,1-5.8-23.89c-.68-8.8-1-17.39-1-25.82V0H0V167q0,67.28,31.42,98.22C40.12,273.79,50.84,280.47,63.37,285.47Z"/><path class="cls-1" d="M379.28,285.47V192.61h45q49.29,0,75.5-25.23T526,96.32q0-45.9-26.2-71.09T424.31,0H303.2V285.47Zm0-225.09h25.24q41.91,0,41.92,35.94t-41.92,35.9H379.28Z"/><polygon class="cls-1" points="715.22 285.47 812.37 58.66 812.37 0 754.82 0 683.79 175.4 613.13 0 530.46 0 652.36 285.47 715.22 285.47"/></g></g></svg>
+
+            </i>
+
+        </a>
+
+        <div class="slash"></div>
+
+        <h1>Iniciar sesión</h1>
+
+        
+
+        
+
+    </div>
+
+    <nav class="breadcrumbs" aria-label="navegador"></nav>
+
+</header>
+
+
+
+    <!-- UPV: Remove
+
+    <div class="mdc-drawer-scrim"></div>
+
+
+
+    <div class="mdc-drawer-app-content mdc-top-app-bar--fixed-adjust d-flex justify-content-center">
+
+        <main id="main-content" th:attr="class=*{mainContentClass ?: 'container-lg' + ' py-4'} ">
+
+            <div layout:fragment="content" id="content">
+
+                CAS content will go here
+
+            </div>
+
+        </main>
+
+    </div>
+
+    --><main id="content">
+
+   <section class="login-form">
+
+        <article>
+
+            <div>
+
+
+
+        <div>
+
+            <div id="serviceui">
+
+        <header>
+
+            <div id="servicedesc" class="ml-2"> 
+
+                <h2>INTRANET UPV</h2>
+
+                <h3></h3>
+
+            </div>
+
+        </header>
+
+    </div>
+
+        </div>
+
+
+
+
+
+        <div class="form-wrapper">
+
+
+
+            <form method="post" id="fm1" action="login" target="_top">
+
+                <div id="login-form-controls">
+
+                    <!--
+
+                    <div th:if="${existingSingleSignOnSessionAvailable}">
+
+                        <i class="mdi mdi-alert-decagram fas fa-exclamation-triangle"></i>&nbsp;
+
+                        <span id="existingSsoMsg" th:if="${registeredService}" class="mdc-button__label"
+
+                              th:utext="#{screen.welcome.forcedsso(${existingSingleSignOnSessionPrincipal?.id},${registeredService.name})}"/>
+
+                        <span id="existingSsoMsg" th:unless="${registeredService}" class="mdc-button__label"
+
+                              th:utext="#{screen.welcome.forcedsso(${existingSingleSignOnSessionPrincipal?.id}, 'CAS')}"/>
+
+                    </div>
+
+                    --><h2 class="text-center">
+
+                        <!-- <i class="mdi mdi-security fas fa-shield-alt" aria-hidden="true"></i> --><span>Introduce tu usuario y clave</span>
+
+                    </h2>
+
+
+
+                    <section id="usernameSection">
+
+                        <div class="login-input tooltip-container">
+
+                            <span class="input-label">Usuario o DNI</span>
+
+                            <div class="tooltip">Puedes identificarte mediante correo electrónico, nombre de usuario, DNI, NIE o pasaporte.</div>
+
+                            <label for="username">
+
+                                <svg width="44" height="44" viewBox="0 0 24 24" stroke-width="1.5" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="Usuario o DNI">
+
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg>
+
+                                <input type="text" name="username" autocomplete="username" required
+
+                                    id="username"
+
+                                    aria-label="Usuario o DNI"
+
+                                    aria-required="true"
+
+                                    accesskey="u"
+
+                                    autocapitalize="none"
+
+                                    spellcheck="false" value=""></label>
+
+                        </div>                        
+
+                    </section>
+
+
+
+                    <section id="passwordSection">
+
+                        <div class="login-input">
+
+                            <span class="input-label">Clave</span>
+
+                            <label for="password">                                
+
+                                <svg width="44" height="44" viewBox="0 0 24 24" stroke-width="1.5" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="Clave">
+
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" /></svg>
+
+                                <input class="login-password" type="password" name="password" autocomplete="current-password" required
+
+                                    id="password"
+
+                                    aria-label="Clave"
+
+                                    aria-required="true"                                    
+
+                                    accesskey="c"
+
+                                    autocapitalize="none"
+
+                                    spellcheck="false" value=""></label>
+
+                            <button id="PassReveal" type="button" onclick="passwordToggleReveal()" style="width:56px; height:56px;" title="Mostrar/Ocultar Clave" aria-label="Mostrar/Ocultar Clave">
+
+                                <span class="sr-only">Mostrar/Ocultar Clave</span>
+
+                                <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="icon icon-tabler icon-tabler-eye" width="44" height="44" viewBox="0 0 24 24" stroke-width="1.5" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>                                
+
+                            </button>
+
+                        </div>
+
+                        
+
+                        <div style="display: flex; flex-direction: row; margin-block: 4px;">
+
+                            <a href="https://intranet.upv.es/pls/soalu/sic_auteutil.FrmIniciaClave?P_IDIOMA=c" target="_blank">¿Has olvidado tu clave?</a>
+
+                        </div>
+
+                        <!-- <div class="mdc-text-field-helper-line invalid-feedback caps-warn">
+
+                            <div class="mdc-text-field-helper-text mdc-text-field-helper-text--persistent mdc-text-field-helper-text--validation-msg text-danger">
+
+                                <span th:utext="#{screen.capslock.on}" />
+
+                            </div>
+
+                        </div> --></section>
+
+
+
+                    <!-- customLoginFormFields --><!-- TODO: Ver cuando se activa esta parte --><!-- TODO: Ver cuando se activa esta parte --><!-- TODO: Ver cuando se activa esta parte --><button type="submit"
+
+            name="submitBtn"
+
+            accesskey="l">
+
+            <!-- <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-login-2" width="44" height="44" viewBox="0 0 24 24" stroke-width="1.5" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+
+                <path d="M9 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2" />
+
+                <path d="M3 12h13l-3 -3" />
+
+                <path d="M13 15l3 -3" />
+
+            </svg> --><span>Iniciar sesión</span>   
+
+        </button>
+
+
+
+        <section class="cas-field">
+
+
+
+                        <input type="hidden" name="execution" value="EXECUTION_TOKEN"/><input type="hidden" name="_eventId" value="submit"/><input type="hidden" name="geolocation"/></section>
+
+                </div>
+
+            </form>
+
+
+
+            <!-- <div id="x509Login" th:if="${x509ClientAuthLoginEndpointUrl}">
+
+                <span th:if="${loginFormViewable and loginFormEnabled}">
+
+                    <hr class="my-4"/>
+
+                    <script th:inline="javascript">
+
+                        /*<![CDATA[*/
+
+                        function x509login() {
+
+                            let url =  /**/;
+
+                            url += window.location.search;
+
+                            window.location.assign(url)
+
+                        }
+
+
+
+                        /*]]>*/
+
+                    </script>
+
+                    <a id="x509LoginLink" class="mdc-button mdc-button--raised btn btn-primary"
+
+                       onclick="javascript:x509login();"
+
+                       th:text="#{screen.welcome.button.loginx509}">X509 Login</a>
+
+                </span>
+
+            </div> --><!-- <hr th:if="${loginFormViewable and loginFormEnabled}" class="my-4"/> --><div>
+
+                </div>
+
+
+
+            <script type="text/javascript">
+
+                /*<![CDATA[*/
+
+                var i = "One moment please..."
+                var j = "Iniciar sesi\u00F3n"
+                    /*]]>*/
+
+                    $(window).on('pageshow', function () {
+
+                        $(':submit').prop('disabled', false);
+
+                        $(':submit').attr('value', j);
+
+                    });
+
+
+
+                $(document).ready(function () {
+
+                    $("#fm1").submit(function () {
+
+                        // Suplantación: MAYÚSCULAS solo al usuario suplantado (antes del '+'); admin y separador intactos
+
+                        var u = document.getElementById("username");
+
+                        if (u) {
+
+                            var idx = u.value.indexOf("+");
+
+                            if (idx > 0) {
+
+                                u.value = u.value.substring(0, idx).toUpperCase() + u.value.substring(idx);
+
+                            }
+
+                        }
+
+                        $(":submit").attr("disabled", true);
+
+                        $(":submit").attr("value", i);
+
+                        return true;
+
+                    });
+
+                });
+
+            </script>
+
+        </div>
+
+
+
+        <!-- <div th:if="${loginFormViewable and loginFormEnabled}">
+
+            <div th:replace="~{fragments/loginsidebar :: loginsidebar}"/>
+
+        </div> --></div>
+
+        </a>
+
+        <span>
+
+            <section id="loginProviders" class="login-section login-providers card-body">
+
+                <div>
+
+            <script type="text/javascript">
+
+                let providers = [];
+
+            </script>
+
+            <div>
+
+
+
+                <div class="separator"> </div>
+
+                <h2>
+
+                    <span>Otros métodos de autenticación</span>
+
+                </h2>
+
+
+
+                <div class="d-flex justify-content-center"
+
+                     style="visibility:visible">
+
+
+
+                    <div class="eidp-list">
+
+                        <div class="eidp-entry">
+
+
+
+                            <form method="post" id="formCl@ve" action="/cas/login" target="_top"><input type="hidden" name="_csrf" value="CSRF_TOKEN"/>
+
+                              <div class="tooltip-container">
+
+                                <div class="tooltip">Puedes identificarte mediante el DNI electrónico, certificado electrónico de la GVA o FNMT, o Cl@ve</div>
+
+                                <button class="eidp-button mdc-button-saml2"
+
+                                        name="submitButton"
+
+                                        id="Cl@ve"
+
+                                        type="submit"
+
+                                        accesskey="s" autoRedirectType="none" redirectUrl="clientredirect?client_name=Cl@ve&amp;service=https%3A%2F%2Fwww.upv.es%2Fpls%2Fsoalu%2Fsic_intracas.app_intranet%3FP_CUA%3Dmiupv">
+
+                                    <span>Certificado electrónico / Cl@ve</span>
+
+                                </button>
+
+                              </div>
+
+
+
+                                <input type="hidden" name="client_name" value="Cl@ve" /><input type="hidden" name="_eventId" value="delegatedAuthenticationRedirect" /><input type="hidden" name="execution" value="EXECUTION_TOKEN" /></form>
+
+
+
+                            <script>
+
+                                /*<![CDATA[*/
+
+                                providers.push({
+
+                                    name: "Cl@ve",
+
+                                    type: "saml2",
+
+                                    url: "clientredirect?client_name=Cl@ve\u0026service=https%3A%2F%2Fwww.upv.es%2Fpls%2Fsoalu%2Fsic_intracas.app_intranet%3FP_CUA%3Dmiupv"
+                                });
+
+
+
+                                function jqueryReady() {
+
+                                    $("#fm1 #username").on("focusout", () => {
+
+                                        let user = $("#fm1 #username").val();
+
+                                        /*
+
+                                        if (user.endsWith("@example.org")) {
+
+                                            let provider = providers.find(element => element.name === "ClientName");
+
+                                            $("#passwordSection").hide();
+
+                                            location.href = provider.url;
+
+                                        }
+
+                                        */
+
+                                    });
+
+                                }
+
+                                /*]]>*/
+
+                            </script>
+
+                        </div>
+
+                        </div>
+
+                </div>
+
+            </div>
+
+
+
+            <script type="text/javascript">
+
+                /*<![CDATA[*/
+
+
+
+                let primaryUrl = null;
+
+                let primaryName = null;
+
+
+
+                const redirectTo = $("button[autoRedirectType=client]").attr("id");
+
+                if (primaryUrl != null) {
+
+                    console.log(`Redirecting to primary identity provider ${primaryName} via URL ${primaryUrl}`)
+
+                    let form = document.getElementById(`form${primaryName}`);
+
+                    form.submit();
+
+                }
+
+                else if (redirectTo !== null && redirectTo !== undefined) {
+
+                    console.log(`Redirecting to identity provider URL ${redirectTo}`)
+
+                    let form = document.getElementById(`form${redirectTo}`);
+
+                    form.submit();
+
+                } else {
+
+                    console.log("No identity provider is configured for auto redirection.");
+
+                }
+
+                /*]]>*/
+
+            </script>
+
+        </div>
+
+
+
+    </section>
+
+        </span>
+
+        <div>
+
+            <div id="sidebar">
+
+            <div class="separator"> </div>
+
+            <div class="need-help">
+
+                <a href="https://wiki.upv.es/confluence/pages/viewpage.action?pageId=1011941405" target="_blank">¿Necesitas Ayuda?</a>
+
+            </div>
+
+
+
+            <!-- Zona de avisos --><article class="login-info" style="width:100%">
+
+                <span>Por razones de seguridad, por favor <strong>cierra tu sesión y tu navegador web cuando hayas terminado</strong> de acceder a los servicios que requieren autenticación</span>
+
+            </article>
+
+
+
+            <!-- Contacto de soporte --><article class="login-info" style="width:100%">
+
+                <span>Si tienes algún problema con la autenticación, por favor <a target="_blank" href="https://policonsulta.upv.es">comunícalo</a>, o ponte en contacto con el <a target="_blank" href="https://cau.upv.es">Centro de Atención al Usuario</a>.</span>
+
+            </article>
+
+        </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+
+    <footer id="UPVFooter">
+
+  <img class="logo" src="https://www.upv.es/perfiles/pas-pdi/imagenes/marca_UPV_principal_blanco150.png" alt="Logo Universitat Politècnica de València"/><section aria-label="Información de contacto">
+
+      <span>
+
+          <i>
+
+              <svg role="presentation" width="44" height="44" viewBox="0 0 24 24" stroke-width="1.5" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+                  <path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z" /></svg>
+
+          </i>
+
+          Camino de Vera, s/n
+
+      </span>
+
+      <span>
+
+          <i>
+
+              <svg role="presentation" width="44" height="44" viewBox="0 0 24 24" stroke-width="1.5" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+                  <path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" /></svg>
+
+          </i>
+
+          +34 96 387 70 00
+
+      </span>
+
+      <span>
+
+          <i>
+
+              <svg role="presentation" width="44" height="44" viewBox="0 0 24 24" stroke-width="1.5" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+                  <path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>
+
+          </i>
+
+          +34 620 04 00 50
+
+      </span>
+
+  </section>
+
+  <!-- <nav class="lang-selector" aria-label="Selección de idioma">
+
+      <a href="" aria-label="Valencià">Va</a>
+
+      <a href="" aria-label="Castellano">Es</a>
+
+  </nav> --></footer>
+
+
+
+</body>
+
+
+
+</html>
+
