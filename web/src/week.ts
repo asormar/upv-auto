@@ -12,18 +12,38 @@ import { DEFAULT_TIMEZONE, zonedParts } from "./zone";
 const WEEKDAY_NAMES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
 
 /**
- * Holidays that close the sports service, keyed by calendar date (YYYY-MM-DD).
+ * Days the sports service is closed, keyed by calendar date (YYYY-MM-DD).
  *
- * Valencian public holidays only: UPV-specific closures are not listed. Add
- * the next year's once its calendar is published.
+ * Sources: the Valencian work calendar for 2027 (Decreto 42/2026, DOGV núm.
+ * 10329 of 25 March 2026), the UPV academic calendar 2026-2027 (BOUPV
+ * 2026/0043, §6.1: Vera's local holidays) and the sports service's Christmas
+ * schedule for Vera (upv.es/entidades/ad, 4 December 2026: closed on 24, 25
+ * and 31 December and 1 and 6 January). Weekend dates are listed too, though
+ * only weekdays are ever booked. 24 June 2027 is not here: the UPV calendar
+ * (approved before the decree) lists it, but the 2027 decree no longer does;
+ * add it if the UPV confirms the closure. Add 2028 once its decree is out.
  */
 const HOLIDAYS: Record<string, string> = {
   "2026-10-09": "Día de la Comunitat Valenciana",
   "2026-10-12": "Fiesta Nacional de España",
   "2026-12-08": "Inmaculada Concepción",
+  "2026-12-24": "Nochebuena, la UPV cierra sus instalaciones",
   "2026-12-25": "Navidad",
+  "2026-12-31": "Nochevieja, la UPV cierra sus instalaciones",
   "2027-01-01": "Año Nuevo",
   "2027-01-06": "Epifanía del Señor",
+  "2027-01-22": "San Vicente Mártir, fiesta local de Valencia",
+  "2027-03-19": "San José",
+  "2027-03-26": "Viernes Santo",
+  "2027-03-29": "Lunes de Pascua",
+  "2027-04-05": "San Vicente Ferrer, fiesta local de Valencia",
+  "2027-05-01": "Fiesta del Trabajo",
+  "2027-10-09": "Día de la Comunitat Valenciana",
+  "2027-10-12": "Fiesta Nacional de España",
+  "2027-11-01": "Todos los Santos",
+  "2027-12-06": "Día de la Constitución",
+  "2027-12-08": "Inmaculada Concepción",
+  "2027-12-25": "Navidad",
 };
 
 // Calendar dates are handled as midnight UTC of that date ("floating": the
