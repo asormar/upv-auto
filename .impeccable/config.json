@@ -1,0 +1,305 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "direcciones/adn/fixtured-com/ficha.html"
+        ],
+        "createdAt": "2026-12-09T11:54:07.754Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/amie-so/ficha.html"
+        ],
+        "createdAt": "2026-12-09T11:54:07.967Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/sevengrid-app/ficha.html"
+        ],
+        "createdAt": "2026-12-09T11:54:08.193Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:17.337Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:17.435Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:17.552Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:17.680Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:24.856Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "em-dash-overuse",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:24.941Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.026Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.113Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.198Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.282Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "marca/final/presentacion.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.365Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.449Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "em-dash-overuse",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.534Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.621Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.705Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.789Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.872Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "marca/final/prueba.html"
+        ],
+        "createdAt": "2026-12-09T14:56:25.957Z",
+        "reason": "logo-design: hoja de pruebas y tablero generados por las herramientas de la skill (prueba de logo, no interfaz del producto)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/fixtured-com/ficha.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.155Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/tiempo-fitness/ficha.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.274Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/amie-so/ficha.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.368Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/cal-com/ficha.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.474Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/getdropset-app/ficha.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.593Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/adn/sevengrid-app/ficha.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.702Z",
+        "reason": "adn.py: ficha medida de una web de referencia ajena, documenta su diseño, no es diseño del producto"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/a-azulejo/index.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.810Z",
+        "reason": "maqueta de dirección de la parada 1 (anterior al sistema de diseño); se conserva como registro de la decisión"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/b-horario/index.html"
+        ],
+        "createdAt": "2026-12-09T15:02:53.921Z",
+        "reason": "maqueta de dirección de la parada 1 (anterior al sistema de diseño); se conserva como registro de la decisión"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "direcciones/c-estandar/index.html"
+        ],
+        "createdAt": "2026-12-09T15:02:54.028Z",
+        "reason": "maqueta de dirección de la parada 1 (anterior al sistema de diseño); se conserva como registro de la decisión"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "decisiones/variantes-friso-limite.html"
+        ],
+        "createdAt": "2026-12-09T15:34:31.362Z",
+        "reason": "página de comparación: tamaños en variables CSS dentro de la abreviatura font; renderizada, h1 34 px y h2 22 px (captura decisiones/variantes.png)"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "decisiones/variantes-limite-2.html"
+        ],
+        "createdAt": "2026-12-09T15:38:37.758Z",
+        "reason": "página de comparación: tamaños en variables CSS dentro de la abreviatura font; renderizada, h1 34 px"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "decisiones/variantes-limite-3.html"
+        ],
+        "createdAt": "2026-12-09T15:40:25.615Z",
+        "reason": "página de comparación: tamaños en variables CSS dentro de la abreviatura font; renderizada, h1 34 px"
+      }
+    ]
+  }
+}

@@ -1,0 +1,368 @@
+{
+  "sistema": {
+    "ignorar": [],
+    "rebajar": [],
+    "no_rebajar_subtipos": []
+  },
+  "nombre": "upv-auto",
+  "catalogo": "",
+  "perfil_generado": "2026-12-09",
+  "_fuente": "Generado por perfil-desde-tokens.py desde tokens.json. No editar a mano: cambia los tokens y regenera.",
+  "_neutros": {
+    "iconos": "los tokens no definen iconos: ni tamaño (AUTO-ICONO) ni trazo (AUTO-TRAZO) se miden",
+    "mayusculas": "los tokens no definen mayúsculas: AUTO-MAYUS no se mide",
+    "prohibidos": "los tokens no definen prohibiciones: AUTO-PROHIBIDO no se mide"
+  },
+  "viewports": {
+    "corte_movil": 768,
+    "defecto": [
+      1280,
+      390
+    ]
+  },
+  "gravedad": {
+    "_nota": "Según reglas.md de la plantilla de kit:producto. Se afina por subtipo con «ID/subtipo».",
+    "AUTO-TIPO": "media",
+    "AUTO-ICONO": "media",
+    "AUTO-TRAZO": "media",
+    "AUTO-COLOR": "media",
+    "AUTO-CONTRASTE": "alta",
+    "AUTO-LINEAS": "baja",
+    "AUTO-RADIO": "baja",
+    "AUTO-ESPACIO": "baja",
+    "AUTO-FOCO": "alta",
+    "AUTO-DESBORDE": "alta",
+    "AUTO-CONSOLA": "media",
+    "AUTO-TACTIL": "alta",
+    "AUTO-MAYUS": "baja",
+    "AUTO-PROHIBIDO": "alta",
+    "AUTO-CONTRASTE/icono-decorativo": "baja",
+    "AUTO-FOCO/anillo-navegador": "media",
+    "AUTO-FOCO/clic-sin-foco": "media",
+    "AUTO-CONSOLA/aviso": "baja",
+    "AUTO-TACTIL/aviso-44": "media",
+    "AUTO-COLOR/sombra": "media"
+  },
+  "paleta": {
+    "_fuente": "Colores de uso y componente (claro y oscuro).",
+    "tolerancia": 2,
+    "tokens": {
+      "uso.fondo": {
+        "hex": "#F4F6F9",
+        "token": "var(--uso-fondo)"
+      },
+      "uso.superficie": {
+        "hex": "#FFFFFF",
+        "token": "var(--uso-superficie)"
+      },
+      "uso.superficie-suave": {
+        "hex": "#E9EDF3",
+        "token": "var(--uso-superficie-suave)"
+      },
+      "uso.texto": {
+        "hex": "#111111",
+        "token": "var(--uso-texto)"
+      },
+      "uso.texto-suave": {
+        "hex": "#4A5466",
+        "token": "var(--uso-texto-suave)"
+      },
+      "uso.borde": {
+        "hex": "#D6DDE7",
+        "token": "var(--uso-borde)"
+      },
+      "uso.borde-control": {
+        "hex": "#626D7E",
+        "token": "var(--uso-borde-control)"
+      },
+      "uso.marco": {
+        "hex": "#C8102E",
+        "token": "var(--uso-marco)"
+      },
+      "uso.marco-hover": {
+        "hex": "#A20C25",
+        "token": "var(--uso-marco-hover)"
+      },
+      "uso.plazas": {
+        "hex": "#2A7447",
+        "token": "var(--uso-plazas)"
+      },
+      "uso.pocas": {
+        "hex": "#7F5300",
+        "token": "var(--uso-pocas)"
+      },
+      "uso.lleno-fondo": {
+        "hex": "#EFE8E0",
+        "token": "var(--uso-lleno-fondo)"
+      },
+      "uso.lleno-texto": {
+        "hex": "#55493E",
+        "token": "var(--uso-lleno-texto)"
+      },
+      "uso.error-fondo": {
+        "hex": "#FDE8EB",
+        "token": "var(--uso-error-fondo)"
+      },
+      "uso.exito-fondo": {
+        "hex": "#E3F2E8",
+        "token": "var(--uso-exito-fondo)"
+      },
+      "uso.aviso-fondo": {
+        "hex": "#FDF1D6",
+        "token": "var(--uso-aviso-fondo)"
+      },
+      "uso.fondo (oscuro)": {
+        "hex": "#0E1116",
+        "token": "var(--uso-fondo)"
+      },
+      "uso.superficie (oscuro)": {
+        "hex": "#151920",
+        "token": "var(--uso-superficie)"
+      },
+      "uso.superficie-suave (oscuro)": {
+        "hex": "#1B2029",
+        "token": "var(--uso-superficie-suave)"
+      },
+      "uso.texto-suave (oscuro)": {
+        "hex": "#B7C1CF",
+        "token": "var(--uso-texto-suave)"
+      },
+      "uso.borde (oscuro)": {
+        "hex": "#353D4C",
+        "token": "var(--uso-borde)"
+      },
+      "uso.borde-control (oscuro)": {
+        "hex": "#8A95A6",
+        "token": "var(--uso-borde-control)"
+      },
+      "uso.marco (oscuro)": {
+        "hex": "#7A091C",
+        "token": "var(--uso-marco)"
+      },
+      "uso.acento (oscuro)": {
+        "hex": "#FF8FA0",
+        "token": "var(--uso-acento)"
+      },
+      "uso.acento-hover (oscuro)": {
+        "hex": "#F9C4CC",
+        "token": "var(--uso-acento-hover)"
+      },
+      "uso.sobre-acento (oscuro)": {
+        "hex": "#3D0610",
+        "token": "var(--uso-sobre-acento)"
+      },
+      "uso.plazas (oscuro)": {
+        "hex": "#86D0A0",
+        "token": "var(--uso-plazas)"
+      },
+      "uso.pocas (oscuro)": {
+        "hex": "#F2C25C",
+        "token": "var(--uso-pocas)"
+      },
+      "uso.lleno-fondo (oscuro)": {
+        "hex": "#2B241E",
+        "token": "var(--uso-lleno-fondo)"
+      },
+      "uso.lleno-texto (oscuro)": {
+        "hex": "#E2D7CA",
+        "token": "var(--uso-lleno-texto)"
+      },
+      "uso.exito-fondo (oscuro)": {
+        "hex": "#0E2A19",
+        "token": "var(--uso-exito-fondo)"
+      },
+      "uso.aviso-fondo (oscuro)": {
+        "hex": "#33240A",
+        "token": "var(--uso-aviso-fondo)"
+      },
+      "uso.desactivado-fondo (oscuro)": {
+        "hex": "#232933",
+        "token": "var(--uso-desactivado-fondo)"
+      }
+    },
+    "transparencias": [],
+    "extra": {},
+    "mezclas": []
+  },
+  "tipografia": {
+    "_fuente": "Tokens typography; 1 rem = 16 px.",
+    "tolerancia_tamano": 0.5,
+    "tolerancia_interlineado": 0.6,
+    "familias": {
+      "t1": "Familjen Grotesk",
+      "t2": "Familjen Grotesk",
+      "t3": "Atkinson Hyperlegible Next",
+      "cuerpo": "Atkinson Hyperlegible Next",
+      "nota": "Atkinson Hyperlegible Next",
+      "boton": "Atkinson Hyperlegible Next"
+    },
+    "uso_clase": "--uso-letra-{id}-*",
+    "estilos": {
+      "movil": [],
+      "escritorio": [],
+      "comun": [
+        {
+          "id": "t1",
+          "familia": "Familjen Grotesk",
+          "tamano": 34,
+          "interlineado": 39.1,
+          "peso": 700
+        },
+        {
+          "id": "t2",
+          "familia": "Familjen Grotesk",
+          "tamano": 22,
+          "interlineado": 25.3,
+          "peso": 700
+        },
+        {
+          "id": "t3",
+          "familia": "Atkinson Hyperlegible Next",
+          "tamano": 17,
+          "interlineado": 19.55,
+          "peso": [
+            400,
+            500,
+            700
+          ]
+        },
+        {
+          "id": "cuerpo",
+          "familia": "Atkinson Hyperlegible Next",
+          "tamano": 15,
+          "interlineado": 22.5,
+          "peso": [
+            400,
+            500,
+            700
+          ]
+        },
+        {
+          "id": "nota",
+          "familia": "Atkinson Hyperlegible Next",
+          "tamano": 13,
+          "interlineado": 19.5,
+          "peso": [
+            400,
+            500,
+            700
+          ]
+        },
+        {
+          "id": "boton",
+          "familia": "Atkinson Hyperlegible Next",
+          "tamano": 15,
+          "interlineado": 17.25,
+          "peso": [
+            400,
+            500,
+            700
+          ]
+        }
+      ]
+    }
+  },
+  "iconos": {
+    "tamanos": [
+      0
+    ],
+    "tamanos_extra": [],
+    "tolerancia": 100000,
+    "ignorar_no_cuadrados": true
+  },
+  "trazo": {
+    "minimo": 0,
+    "maximo": 100000,
+    "tolerancia": 0,
+    "ignorar_mayores_de": 0
+  },
+  "contraste": {
+    "texto_normal": 4.5,
+    "texto_grande": 3,
+    "icono": 3,
+    "borde_control": 3,
+    "grande_px": 24,
+    "grande_negrita_px": 18.66,
+    "peso_negrita": 700,
+    "aceptados": []
+  },
+  "lineas": {
+    "modo": "anchos",
+    "anchos_permitidos": [
+      1,
+      2
+    ],
+    "permitidos": [],
+    "grosor_linea_hecha_con_fondo_px": 3,
+    "longitud_minima_linea_px": 24,
+    "detectar_sombra_linea": false,
+    "detectar_linea_con_fondo": false
+  },
+  "radios": {
+    "escala": [
+      6,
+      10,
+      16,
+      999
+    ],
+    "tolerancia": 0.5,
+    "redondo_completo_permitido": true
+  },
+  "espaciado": {
+    "escala": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      32,
+      40
+    ],
+    "tolerancia": 0.5,
+    "ignorar_cero": true
+  },
+  "mayusculas": {
+    "permitidas": [
+      {
+        "nombre": "sin regla sobre mayúsculas"
+      }
+    ],
+    "siglas_permitidas": [],
+    "min_letras": 4
+  },
+  "prohibidos": {
+    "colores": [],
+    "texto_en_colores_no_permitidos": [],
+    "parejas_obligadas": [],
+    "titulos_en_primario": false,
+    "primario_en_texto_no_pulsable": false,
+    "emojis": false,
+    "versalitas": false
+  },
+  "tactil": {
+    "minimo": 24,
+    "aviso_movil": 44
+  },
+  "foco": {
+    "min_pixeles_distintos": 20,
+    "max_tabs": 150,
+    "contraste_anillo": 3
+  },
+  "grupos": {
+    "tipo_ignorar": {
+      "selector": "code,pre,kbd,samp,sub,sup",
+      "cercano": true
+    }
+  },
+  "excepciones": [],
+  "sombras": {
+    "tokens": {
+      "uso.sombra.tarjeta": "0px 1px 3px 0px rgba(17, 18, 21, 0.1)",
+      "uso.sombra.dialogo": "0px 8px 24px 0px rgba(17, 18, 21, 0.14)",
+      "uso.sombra.tarjeta (oscuro)": "0px 1px 3px 0px rgba(17, 18, 21, 0.5)",
+      "uso.sombra.dialogo (oscuro)": "0px 8px 24px 0px rgba(17, 18, 21, 0.55)"
+    },
+    "tolerancia_px": 0.6,
+    "tolerancia_alfa": 0.02
+  }
+}

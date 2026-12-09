@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "sistema/muestra.html"
+        ],
+        "createdAt": "2026-12-09T15:03:07.614Z",
+        "reason": "muestra de piezas: los tamaños vienen de variables CSS en la abreviatura font; renderizada, h1 mide 34 px y h2 22 px (captura muestra-claro-oscuro.png)"
+      }
+    ]
+  }
+}

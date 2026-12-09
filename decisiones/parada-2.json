@@ -1,0 +1,47 @@
+{"version":1,
+ "titulo":"upv-auto · Rediseño: maqueta, textos y reparto",
+ "fecha":"2026-12-09",
+ "parada":"2",
+ "contexto":[
+  "Maqueta navegable con datos de ejemplo: maqueta/index.html. Ábrela y usa el botón «Maqueta · estados» (abajo a la izquierda) para ver los 18 estados: cola vacía, límite, actualizando, contraseña rechazada, avisos del sábado, error al guardar, festivo, amigos, perfil, acceso y alta.",
+  "Comprobado: verificador del sistema con 0 altos y 0 medios en claro y oscuro, en todos los estados; web-check sin errores a 390 y 1280 px.",
+  "Textos: maqueta/textos.md lista los 21 que cambian respecto a la web de hoy (una frase por idea, todo en español); el resto se queda tal cual.",
+  "Después de tu OK el sistema queda aprobado y empieza el código (T21), sin tocar la reserva del sábado ni Supabase."
+ ],
+ "flujo":[
+  {"n":"1","titulo":"Encuadre y dirección","detalle":"Hecho (azulejo en rojo)","parada":false},
+  {"n":"2","titulo":"Sistema y logo","detalle":"Hecho","parada":false},
+  {"n":"3","titulo":"Maqueta y textos","detalle":"Esta página","parada":true},
+  {"n":"4","titulo":"Código por piezas y verificación","detalle":"Con presupuesto de rendimiento: LCP móvil ≤ 1,2 s","parada":false}
+ ],
+ "decidido":[
+  {"que":"Dirección","valor":"Azulejo valenciano en rojo, móvil primero"},
+  {"que":"Logo","valor":"La u que celebra (u negra, cabeza roja)"},
+  {"que":"Rendimiento","valor":"Hoy en producción: LCP móvil 1052 ms; el rediseño no puede empeorarlo"}
+ ],
+ "decisiones":[
+  {"id":"D1","pregunta":"¿Apruebas la maqueta y los textos?",
+   "opciones":[
+    {"id":"A","titulo":"Sí, tal cual","detalle":"Se programa como está. Cambios pequeños se pueden pedir después, pero tocar la estructura costaría rehacer piezas.","imagen":"../maqueta/capturas/principal-390-light.png","recomendada":true},
+    {"id":"B","titulo":"Con cambios","detalle":"Dime qué cambiar (pantalla y estado) y lo corrijo en la maqueta antes de programar nada.","imagen":"../maqueta/capturas/principal-1280-light.png","recomendada":false}
+   ]},
+  {"id":"D2","pregunta":"¿Cómo repartimos el código (T21)?",
+   "opciones":[
+    {"id":"A","titulo":"Base primero y cinco piezas en paralelo","detalle":"1) Base: tokens, fuentes, logo, favicon, cabecera y esqueleto de la página (App.tsx). Después, a la vez y en archivos distintos: 2) semana y azulejos, 3) panel de la cola y amigos de la semana, 4) acceso, alta y credenciales, 5) diálogo de amigos y perfil con eliminar cuenta, 6) textos y errores de la API en español. Cada pieza se verifica sola.","recomendada":true},
+    {"id":"B","titulo":"Todo de una vez","detalle":"Una sola tarea larga. Menos coordinación, pero más lento y más difícil de revisar.","recomendada":false},
+    {"id":"C","titulo":"Base y dos bloques","detalle":"Base; luego pantalla principal entera y, en paralelo, acceso + amigos + textos. Término medio.","recomendada":false}
+   ]},
+  {"id":"D3","pregunta":"¿Con qué agentes? (no hay datos suficientes de aciertos en interfaz: Claude 2 de 4 a la primera, opencode Ember 1 de 2)",
+   "opciones":[
+    {"id":"A","titulo":"Mixta","detalle":"La base con Claude Sonnet high (define la estructura que usan los demás; un error ahí lo arrastran todos). Las cinco piezas con opencode Muse Ember 1.1. Reviso cada diff y paso el verificador antes de integrar.","recomendada":true},
+    {"id":"B","titulo":"Todo opencode Ember","detalle":"Más barato; si una pieza falla dos veces, paso esa a Claude.","recomendada":false},
+    {"id":"C","titulo":"Todo Claude Sonnet","detalle":"Más caro y más seguro en interfaz.","recomendada":false},
+    {"id":"D","titulo":"Lo hago yo","detalle":"Sin agentes, una pieza detrás de otra en esta conversación. Más lento.","recomendada":false}
+   ]},
+  {"id":"D4","pregunta":"Tipografía: la maqueta usa Familjen Grotesk (títulos) y Atkinson Hyperlegible Next (texto) en vez de Figtree. ¿Las cambiamos en la web?",
+   "opciones":[
+    {"id":"A","titulo":"Sí, autoalojadas","detalle":"Se sirven desde la propia web, sin Google Fonts. Añaden unos 30-40 KB frente a Figtree; se mide el LCP y, si pasa de 1,2 s, se precarga solo la fuente del título.","recomendada":true},
+    {"id":"B","titulo":"No, seguir con Figtree","detalle":"Cero coste de rendimiento, pero se pierde la legibilidad extra de Atkinson en móvil y el carácter de los títulos.","recomendada":false}
+   ]}
+ ],
+ "respuesta":"Responde `ok` para aceptar todo lo recomendado, o por ejemplo `ok, D3 B`."}

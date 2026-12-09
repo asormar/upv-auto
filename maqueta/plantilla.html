@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>upv-auto · maqueta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Familjen+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ===== tokens.css (generado) ===== */
+{{TOKENS}}
+/* ===== piezas.md ===== */
+{{PIEZAS}}
+/* ===== maqueta ===== */
+html { -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; }
+button { font: inherit; }
+[hidden] { display: none !important; }
+.dias__dia { flex: none; white-space: nowrap; }
+.oculto-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icono { width: var(--base-espacio-5); height: var(--base-espacio-5); flex: none; }
+.boton-icono { position: relative; display: inline-grid; place-items: center; width: var(--base-medida-tactil); height: var(--base-medida-tactil);
+  border-radius: var(--base-radio-total); border: 0; padding: 0; background: transparent; color: var(--componente-navegacion-texto); cursor: pointer; }
+.boton-icono:hover { background: var(--componente-navegacion-fondo-hover); }
+.insignia { position: absolute; top: var(--base-espacio-1); right: var(--base-espacio-1); min-width: var(--base-espacio-5); height: var(--base-espacio-5);
+  padding: 0 var(--base-espacio-1); border-radius: var(--base-radio-total); background: var(--uso-superficie); color: var(--uso-acento);
+  font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); display: grid; place-items: center; }
+.friso__marca { display: inline-flex; align-items: center; min-height: var(--base-medida-tactil); color: var(--componente-navegacion-texto); }
+.friso__marca svg { height: var(--base-espacio-6); width: auto; }
+.friso__acciones { display: flex; align-items: center; gap: var(--base-espacio-1); margin-left: auto; }
+.solo-escritorio { display: none; }
+
+.pagina > * { min-width: 0; }
+.pagina { max-width: 80rem; margin: 0 auto; padding: var(--base-espacio-6) var(--base-espacio-4) calc(var(--base-espacio-7) * 2.5); display: grid; gap: var(--base-espacio-6); }
+.cabeza { display: grid; gap: var(--base-espacio-2); }
+.cabeza p { margin: 0; color: var(--uso-texto-suave); }
+.cabeza .estado { display: inline-flex; align-items: center; gap: var(--base-espacio-2); }
+.punto { width: var(--base-espacio-2); height: var(--base-espacio-2); border-radius: var(--base-radio-total); background: var(--uso-plazas); }
+.punto--aviso { background: var(--uso-pocas); }
+.punto--error { background: var(--uso-error); }
+
+.semana { display: grid; gap: var(--base-espacio-4); }
+.dia { display: grid; gap: var(--base-espacio-3); align-content: start; }
+.dia__titulo { display: none; }
+.dia__azulejos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--base-espacio-2); }
+.azulejo--inscrito { border-color: var(--uso-texto); }
+.azulejo--guardando { opacity: 0.6; }
+.azulejo--bloqueado { cursor: not-allowed; }
+.azulejo__etiqueta { font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
+.leyenda { display: flex; flex-wrap: wrap; gap: var(--base-espacio-4); margin: 0; padding: 0; list-style: none; }
+.leyenda li { display: inline-flex; align-items: center; gap: var(--base-espacio-2); }
+.muestra-color { width: var(--base-espacio-3); height: var(--base-espacio-3); border-radius: var(--base-radio-azulejo); border: var(--base-grosor-fino) solid var(--uso-borde); }
+
+.lateral { display: grid; gap: var(--base-espacio-4); align-content: start; }
+.tarjeta h2 { margin-bottom: var(--base-espacio-3); }
+.cuenta { font: var(--uso-letra-t1-font-weight) var(--uso-letra-t1-font-size)/var(--uso-letra-t1-line-height) var(--uso-letra-t1-font-family);
+  letter-spacing: var(--uso-letra-t1-letter-spacing); color: var(--uso-acento); margin: var(--base-espacio-1) 0 var(--base-espacio-3); }
+.friso-mini { display: grid; grid-template-columns: repeat(var(--n, 6), 1fr); gap: var(--base-espacio-1); margin: var(--base-espacio-2) 0; }
+.friso-mini i { height: var(--base-espacio-5); border-radius: var(--base-radio-azulejo); background: var(--uso-superficie-suave); border: var(--base-grosor-fino) solid var(--uso-borde); }
+.friso-mini i.lleno { background: var(--uso-en-cola); border-color: var(--uso-en-cola); }
+.limite { display: grid; gap: var(--base-espacio-1); margin-bottom: var(--base-espacio-3); }
+.limite__fila { display: flex; justify-content: space-between; }
+.cola { list-style: none; margin: 0; padding: 0; display: grid; }
+.cola li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--base-espacio-3); align-items: center; padding: var(--base-espacio-3) 0; border-top: var(--base-grosor-fino) solid var(--uso-borde); }
+.cola li:first-child { border-top: 0; }
+.cola__n { width: var(--base-espacio-6); height: var(--base-espacio-6); border-radius: var(--base-radio-azulejo); background: var(--uso-en-cola); color: var(--uso-sobre-en-cola); display: grid; place-items: center; font-weight: var(--base-peso-fuerte); }
+.cola__texto { display: grid; }
+.cola__quitar { min-height: var(--base-medida-tactil); }
+.vacio { color: var(--uso-texto-suave); margin: 0; }
+.amigos-semana { width: 100%; border-collapse: collapse; }
+.amigos-semana th, .amigos-semana td { padding: var(--base-espacio-2) var(--base-espacio-1); text-align: left; border-top: var(--base-grosor-fino) solid var(--uso-borde); vertical-align: top; }
+.amigos-semana thead th { border-top: 0; color: var(--uso-texto-suave); font-weight: var(--base-peso-fuerte); }
+.tramo { display: inline-block; padding: 0 var(--base-espacio-1); border-radius: var(--base-radio-azulejo); background: var(--uso-superficie-suave); }
+.tramo--coincide { background: var(--uso-en-cola); color: var(--uso-sobre-en-cola); }
+.persona { display: flex; align-items: center; gap: var(--base-espacio-2); }
+.avatar { width: var(--base-espacio-6); height: var(--base-espacio-6); border-radius: var(--base-radio-total); display: grid; place-items: center; flex: none;
+  background: var(--uso-texto); color: var(--uso-superficie); font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
+.avatar--grande { width: calc(var(--base-espacio-7) * 1.6); height: calc(var(--base-espacio-7) * 1.6); font: var(--uso-letra-t2-font-weight) var(--uso-letra-t2-font-size)/var(--uso-letra-t2-line-height) var(--uso-letra-t2-font-family); }
+
+.barra-movil { position: fixed; inset: auto 0 0; z-index: 2; display: flex; align-items: center; gap: var(--base-espacio-3);
+  padding: var(--base-espacio-3) var(--base-espacio-4) calc(var(--base-espacio-3) + env(safe-area-inset-bottom));
+  background: var(--uso-superficie); border-top: var(--base-grosor-fino) solid var(--uso-borde); }
+.barra-movil__texto { display: grid; flex: 1; min-width: 0; }
+
+/* Diálogos */
+dialog.dialogo { width: min(100% - var(--base-espacio-6), 34rem); max-height: min(100dvh - var(--base-espacio-6), 46rem); padding: 0; border: 0;
+  border-radius: var(--base-radio-tarjeta); background: var(--uso-superficie); color: var(--uso-texto); box-shadow: var(--uso-sombra-dialogo); }
+dialog.dialogo::backdrop { background: color-mix(in srgb, var(--uso-texto) 45%, transparent); }
+.dialogo__cabeza { display: flex; align-items: center; gap: var(--base-espacio-3); padding: var(--base-espacio-4) var(--base-espacio-4) 0 var(--base-espacio-5); }
+.dialogo__cabeza h2 { flex: 1; }
+.dialogo__cuerpo { padding: var(--base-espacio-4) var(--base-espacio-5) var(--base-espacio-5); display: grid; gap: var(--base-espacio-5); }
+.cerrar { display: inline-grid; place-items: center; width: var(--base-medida-tactil); height: var(--base-medida-tactil); border-radius: var(--base-radio-total);
+  border: 0; background: transparent; color: var(--uso-texto); cursor: pointer; }
+.cerrar:hover { background: var(--uso-superficie-suave); }
+.pestanas { display: flex; gap: var(--base-espacio-2); padding: var(--base-espacio-3) var(--base-espacio-5) 0; border-bottom: var(--base-grosor-fino) solid var(--uso-borde); }
+.pestana { min-height: var(--base-medida-tactil); padding: 0 var(--base-espacio-3); border: 0; border-bottom: var(--base-grosor-grueso) solid transparent; background: transparent; color: var(--uso-texto-suave); cursor: pointer; font-weight: var(--base-peso-fuerte); }
+.pestana[aria-selected="true"] { color: var(--uso-texto); border-bottom-color: var(--uso-acento); }
+.seccion { display: grid; gap: var(--base-espacio-3); }
+.seccion h3 { display: flex; gap: var(--base-espacio-2); }
+.fila { display: flex; align-items: center; gap: var(--base-espacio-3); flex-wrap: wrap; }
+.fila--persona { flex-wrap: nowrap; padding: var(--base-espacio-2) 0; border-top: var(--base-grosor-fino) solid var(--uso-borde); }
+.fila--persona:first-of-type { border-top: 0; }
+.fila--persona .persona { flex: 1; min-width: 0; }
+.boton--peq { min-height: var(--base-medida-tactil); padding: 0 var(--base-espacio-4); }
+.boton--peligro { background: var(--uso-error); border-color: var(--uso-error); color: var(--uso-sobre-acento); }
+.codigo { font: var(--uso-letra-t2-font-weight) var(--uso-letra-t2-font-size)/var(--uso-letra-t2-line-height) var(--uso-letra-t2-font-family); letter-spacing: var(--base-espacio-1); }
+.ojo { position: relative; }
+.ojo .campo__control { width: 100%; padding-right: var(--base-medida-tactil); }
+.ojo__boton { position: absolute; right: 0; top: 0; width: var(--base-medida-tactil); height: var(--base-medida-tactil); border: 0; background: transparent; color: var(--uso-texto-suave); cursor: pointer; border-radius: var(--base-radio-control); }
+.peligro-zona { border-top: var(--base-grosor-fino) solid var(--uso-borde); padding-top: var(--base-espacio-5); }
+
+/* Puerta */
+.puerta { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+.puerta__cuerpo { display: grid; place-items: start center; padding: var(--base-espacio-6) var(--base-espacio-4); }
+.puerta__tarjeta { width: min(100%, 26rem); display: grid; gap: var(--base-espacio-5); }
+.puerta__marca svg { height: calc(var(--base-espacio-7) * 1.6); width: auto; }
+.puerta form { display: grid; gap: var(--base-espacio-4); }
+.enlace { background: none; border: 0; padding: var(--base-espacio-2) 0; color: var(--uso-acento); text-decoration: underline; text-underline-offset: var(--base-espacio-1); cursor: pointer; min-height: var(--base-medida-tactil); }
+.girando { animation: girar 900ms linear infinite; }
+@keyframes girar { to { transform: rotate(1turn); } }
+
+/* Panel de estados de la maqueta (no forma parte del producto) */
+.revision { position: fixed; left: var(--base-espacio-3); bottom: calc(var(--base-espacio-7) * 2); z-index: 3; }
+.revision > summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: var(--base-medida-tactil); padding: 0 var(--base-espacio-4); border-radius: var(--base-radio-total);
+  background: var(--uso-texto); color: var(--uso-superficie); font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
+.revision > summary::-webkit-details-marker { display: none; }
+.revision[open] > div { position: absolute; bottom: calc(100% + var(--base-espacio-2)); left: 0; width: 17rem; max-height: 70dvh; overflow: auto;
+  display: grid; gap: var(--base-espacio-1); padding: var(--base-espacio-3); border-radius: var(--base-radio-control); background: var(--uso-superficie); border: var(--base-grosor-fino) solid var(--uso-borde); box-shadow: var(--uso-sombra-dialogo); }
+.revision button { text-align: left; min-height: var(--base-medida-tactil); border: 0; background: transparent; color: var(--uso-texto); cursor: pointer; border-radius: var(--base-radio-control); padding: 0 var(--base-espacio-2); }
+.revision button:hover { background: var(--uso-superficie-suave); }
+
+@media (min-width: 56.25em) {
+  .solo-escritorio { display: inline-flex; }
+  .solo-movil { display: none !important; }
+  .pagina { grid-template-columns: 1fr 22rem; padding-bottom: var(--base-espacio-7); align-items: start; }
+  .cabeza { grid-column: 1 / -1; }
+  .dias { display: none; }
+  .semana { grid-template-columns: repeat(5, 1fr); gap: var(--base-espacio-3); }
+  .dia { display: grid !important; }
+  .dia__titulo { display: flex; justify-content: space-between; align-items: baseline; }
+  .dia__azulejos { grid-template-columns: 1fr; }
+  .barra-movil { display: none; }
+  .revision { bottom: var(--base-espacio-4); }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const SIMBOLO = `{{SIMBOLO}}`;
+const LOGO_H = `{{LOGO_H}}`;
+const ICON = {
+  amigos: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>',
+  llave: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg>',
+  luna: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  sol: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  salir: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  actualizar: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+  cerrar: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  ojo: '<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+
+// ---------- datos de ejemplo (sintéticos) ----------
+const HORAS = ["07:35","08:30","09:30","10:30","11:30","12:30","13:30","14:30","15:30","16:30","17:30","18:30","19:30","20:30","21:30"];
+const FIN = {"07:35":"08:30","08:30":"09:30","09:30":"10:30","10:30":"11:30","11:30":"12:30","12:30":"13:30","13:30":"14:30","14:30":"15:30","15:30":"16:30","16:30":"17:30","17:30":"18:30","18:30":"19:30","19:30":"20:30","20:30":"21:30","21:30":"22:30"};
+const DIAS = [
+  {corto:"Lun", largo:"lunes", fecha:14}, {corto:"Mar", largo:"martes", fecha:15}, {corto:"Mié", largo:"miércoles", fecha:16},
+  {corto:"Jue", largo:"jueves", fecha:17}, {corto:"Vie", largo:"viernes", fecha:18},
+];
+const PLAZAS = [
+  [18,0,14,9,3,20,16,11,7,12,2,0,11,20,17],[16,2,13,10,8,0,19,15,12,6,0,0,9,19,14],
+  [20,14,0,4,11,18,17,13,9,5,1,0,0,17,12],[19,12,8,15,10,6,20,14,11,9,4,0,1,20,15],
+  [20,0,15,13,9,7,18,16,12,10,6,6,13,8,0],
+];
+const codigo = (d, h) => "MUS" + String(d * 15 + h + 1).padStart(3, "0");
+
+const S = {
+  pantalla: "principal",      // entrar | alta | credenciales | principal
+  diaMovil: 0,
+  cola: [ {c: codigo(0,11), alt: [codigo(0,12)]}, {c: codigo(1,6), alt: []}, {c: codigo(3,11), alt: []}, {c: codigo(4,2), alt: []} ],
+  inscrito: [codigo(2,0)],
+  max: 6, maxTotal: 10,
+  guardando: null, fallarGuardado: false,
+  refrescando: false, estadoTabla: "ok",   // ok | rechazada | limitada
+  aviso: null,                // null | corte | marcha
+  festivo: false,
+  error: null,
+  errorAcceso: false, enviando: false, verClave: false,
+  correoAvisos: true,
+  tema: null,
+  amigosPestana: "amigos",
+  solicitudes: [{id:"s1", alias:"Marta"}],
+  amigos: [{id:"a1", alias:"Lucía", cola:[codigo(0,11), codigo(2,12)]}, {id:"a2", alias:"Pablo", cola:[codigo(1,1), codigo(3,1)]}],
+  enviadas: [{id:"e1", alias:"Carlos"}],
+  confirmarQuitar: null, confirmarCuenta: false,
+  notaAmigos: null, codigoAmigo: "", errorCodigo: null,
+  alias: "Alex", notaPerfil: null,
+};
+const miCodigo = "K7M2QXAB";
+
+// ---------- utilidades ----------
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const enCola = (c) => S.cola.findIndex((b) => b.c === c);
+const esAlternativa = (c) => S.cola.findIndex((b) => b.alt.includes(c));
+const dondeEsta = (c) => { const n = +c.slice(3) - 1; return {d: Math.floor(n / 15), h: n % 15}; };
+const etiqueta = (c) => { const {d, h} = dondeEsta(c); return `${DIAS[d].corto} ${DIAS[d].fecha} · ${HORAS[h]}`; };
+const plural = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
+
+function cuentaAtras() {
+  const objetivo = new Date(); // sábado 12 dic 10:01 (Europe/Madrid), simulado: 2 d 21:43:10 desde la carga
+  const restante = Math.max(0, (window.__fin ??= Date.now() + ((2*24+21)*3600 + 43*60 + 10) * 1000) - Date.now());
+  const s = Math.floor(restante / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  return {texto: `${d} d ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(ss).padStart(2,"0")}`,
+          lector: `${d} días, ${h} horas, ${m} minutos y ${ss} segundos`};
+}
+
+// ---------- piezas ----------
+function friso() {
+  const n = S.solicitudes.length;
+  const oscuro = temaActual() === "dark";
+  return `<header class="friso"><div class="friso__barra">
+    <a class="friso__marca" href="#" aria-label="upv-auto">${LOGO_H}</a>
+    <div class="friso__acciones">
+      <button class="boton boton--friso solo-escritorio" type="button" data-accion="actualizar" ${S.refrescando ? "disabled aria-busy=\"true\"" : ""}>
+        <span class="${S.refrescando ? "girando" : ""}" style="display:inline-flex">${ICON.actualizar}</span>${S.refrescando ? "Actualizando…" : "Actualizar tabla"}</button>
+      <button class="boton-icono" type="button" data-accion="amigos" aria-label="${n ? `Amigos, ${plural(n, "solicitud pendiente", "solicitudes pendientes")}` : "Amigos"}" title="Amigos">${ICON.amigos}${n ? `<span class="insignia" aria-hidden="true">${n}</span>` : ""}</button>
+      <button class="boton-icono" type="button" data-accion="credenciales" aria-label="Cambiar mis credenciales de la UPV" title="Cambiar mis credenciales de la UPV">${ICON.llave}</button>
+      <button class="boton-icono" type="button" data-accion="tema" aria-label="${oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}" title="${oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}">${oscuro ? ICON.sol : ICON.luna}</button>
+      <button class="boton-icono" type="button" data-accion="salir" aria-label="Cerrar sesión" title="Cerrar sesión">${ICON.salir}</button>
+    </div></div></header>`;
+}
+
+function estadoTabla() {
+  if (S.refrescando) return `<span class="estado nota" role="status"><span class="punto punto--aviso"></span>Actualizando la tabla de la UPV…</span>`;
+  if (S.estadoTabla === "rechazada") return `<p class="aviso aviso--error" role="alert">La UPV ha rechazado tu usuario o contraseña. Cámbialos con el botón de la llave.</p>`;
+  if (S.estadoTabla === "limitada") return `<p class="aviso aviso--atencion" role="status">Ya has actualizado hace poco. Podrás volver a hacerlo en 5 minutos.</p>`;
+  return `<span class="estado nota"><span class="punto"></span>Tabla de la UPV leída hoy a las 09:12</span>`;
+}
+
+function avisoEjecucion() {
+  if (S.aviso === "corte") return `<p class="aviso aviso--atencion" role="status">Los cambios hasta las 10:00 cuentan para la reserva de hoy.</p>`;
+  if (S.aviso === "marcha") return `<p class="aviso aviso--atencion" role="status">La reserva de hoy ya está en marcha: los cambios que hagas ahora cuentan para la semana que viene.</p>`;
+  return "";
+}
+
+function azulejo(d, h) {
+  const c = codigo(d, h), hora = HORAS[h], dia = DIAS[d];
+  const fecha = `${dia.largo} ${dia.fecha} a las ${hora}`;
+  const pos = enCola(c), alt = esAlternativa(c), plazas = PLAZAS[d][h], inscrito = S.inscrito.includes(c);
+  const guardando = S.guardando === c ? " azulejo--guardando" : "";
+  if (pos >= 0) {
+    return `<button class="azulejo azulejo--en-cola${guardando}" type="button" data-cola="${c}" aria-pressed="true" aria-label="Quitar de tu cola el ${fecha}, puesto ${pos + 1}" ${S.guardando ? "aria-busy=\"true\"" : ""}>
+      <span class="azulejo__orden" aria-hidden="true">${pos + 1}</span><span class="azulejo__hora">${hora}</span><span class="azulejo__estado">En tu cola</span></button>`;
+  }
+  if (alt >= 0) {
+    return `<button class="azulejo azulejo--en-cola${guardando}" type="button" data-cola="${c}" aria-pressed="true" aria-label="Alternativa de la reserva ${alt + 1}, ${fecha}. Quitar">
+      <span class="azulejo__hora">${hora}</span><span class="azulejo__estado">Alternativa de la ${alt + 1}</span></button>`;
+  }
+  const lleno = plazas === 0;
+  const limite = S.cola.length >= S.max;
+  if (lleno) return `<button class="azulejo azulejo--lleno" type="button" disabled aria-label="${fecha}, lleno ahora mismo"><span class="azulejo__hora">${hora}</span><span class="azulejo__estado">Lleno ahora mismo</span></button>`;
+  const estado = inscrito ? `<span class="azulejo__etiqueta">Ya la tienes esta semana</span>` : `<span class="azulejo__estado"><i class="azulejo__pip"></i>${plural(plazas, "plaza", "plazas")}</span>`;
+  const clase = `azulejo${plazas <= 4 ? " azulejo--pocas" : ""}${inscrito ? " azulejo--inscrito" : ""}${limite ? " azulejo--bloqueado" : ""}${guardando}`;
+  const accion = inscrito ? "Reservar de nuevo para la semana que viene" : "Añadir a tu cola";
+  return `<button class="${clase}" type="button" data-cola="${c}" aria-label="${accion}: ${fecha}, ${plural(plazas, "plaza", "plazas")}" ${limite ? `aria-disabled="true" title="Has llegado al máximo de ${S.max} horas de Musculación: quita una para añadir otra."` : ""}>
+    <span class="azulejo__hora">${hora}</span>${estado}</button>`;
+}
+
+function semana() {
+  const chips = DIAS.map((dia, d) => {
+    const n = S.cola.filter((b) => dondeEsta(b.c).d === d).length;
+    const fest = S.festivo && d === 4;
+    return `<button class="dias__dia" type="button" data-dia="${d}" ${S.diaMovil === d ? "aria-current=\"true\"" : ""}>${dia.corto} ${dia.fecha}${fest ? " · festivo" : n ? ` · ${n}` : ""}</button>`;
+  }).join("");
+  const columnas = DIAS.map((dia, d) => {
+    const n = S.cola.filter((b) => dondeEsta(b.c).d === d).length;
+    const fest = S.festivo && d === 4;
+    const contenido = fest
+      ? `<div class="azulejo azulejo--cerrado" role="note">El viernes ${dia.fecha} es festivo (Navidad): no hay sesiones y no se puede reservar.</div>`
+      : HORAS.map((_, h) => azulejo(d, h)).join("");
+    return `<section class="dia" aria-labelledby="dia-${d}" ${S.diaMovil === d ? "" : "data-oculto-movil"}>
+      <h3 class="dia__titulo" id="dia-${d}">${dia.corto} ${dia.fecha}<span class="nota">${fest ? "Festivo" : n ? plural(n, "en tu cola", "en tu cola") : plural(HORAS.length, "hora", "horas")}</span></h3>
+      <div class="dia__azulejos">${contenido}</div></section>`;
+  }).join("");
+  return `<nav class="dias solo-movil" aria-label="Días de la semana que viene">${chips}</nav>
+    <div class="semana">${columnas}</div>
+    <ul class="leyenda nota" aria-label="Leyenda">
+      <li><span class="azulejo__pip"></span>Hay plazas</li><li><span class="azulejo__pip" style="background:var(--uso-pocas)"></span>Pocas plazas</li>
+      <li><span class="muestra-color" style="background:var(--uso-lleno-fondo)"></span>Lleno o festivo</li><li><span class="muestra-color" style="background:var(--uso-en-cola);border-color:var(--uso-en-cola)"></span>En tu cola</li></ul>`;
+}
+
+function lateral() {
+  const t = cuentaAtras(), n = S.cola.length, lleno = n >= S.max;
+  const cola = n ? `<ol class="cola">${S.cola.map((b, i) => `<li><span class="cola__n" aria-hidden="true">${i + 1}</span>
+      <span class="cola__texto"><strong>${etiqueta(b.c)}</strong><span class="nota">${b.c}${b.alt.length ? ` · si está completo: ${b.alt.map(etiqueta).join(", ")}` : ""}</span></span>
+      <button class="boton boton--secundario cola__quitar" type="button" data-quitar="${b.c}" aria-label="Quitar ${etiqueta(b.c)} de tu cola">Quitar</button></li>`).join("")}</ol>`
+    : `<p class="vacio">Aún no hay nada en tu cola. Toca una hora para añadirla.</p>`;
+  const amigos = S.amigos.length ? `<section class="tarjeta" aria-labelledby="t-amigos"><h2 id="t-amigos">Tus amigos la semana que viene</h2>
+      <table class="amigos-semana"><caption class="oculto-lector">Horas de tus amigos la semana que viene</caption>
+      <thead><tr><th scope="col"><span class="oculto-lector">Amigo</span></th>${DIAS.map((d) => `<th scope="col">${d.corto}</th>`).join("")}</tr></thead>
+      <tbody>${S.amigos.map((a) => `<tr><th scope="row"><span class="persona"><span class="avatar" aria-hidden="true">${a.alias[0]}</span>${esc(a.alias)}</span></th>${DIAS.map((_, d) => {
+        const suyas = a.cola.map(dondeEsta).filter((p) => p.d === d);
+        return `<td>${suyas.map((p) => { const co = S.cola.some((b) => b.c === codigo(d, p.h)); return `<span class="tramo nota${co ? " tramo--coincide" : ""}" title="${co ? "Coincidís" : ""}">${HORAS[p.h]}</span>`; }).join(" ")}</td>`;
+      }).join("")}</tr>`).join("")}</tbody></table>
+      <p class="nota">En rojo, las horas en las que coincidís.</p></section>` : "";
+  return `<aside class="lateral" aria-label="Tu reserva del sábado">
+    <section class="tarjeta" aria-labelledby="t-cuenta"><h2 id="t-cuenta" class="nota" style="margin:0">Faltan para la reserva del sábado 12 a las 10:01</h2>
+      <p class="cuenta" role="timer" aria-label="${t.lector}" data-cuenta>${t.texto}</p>
+      <div class="limite"><div class="limite__fila"><span>Musculación</span><span class="nota">${n} de ${S.max}</span></div>
+        <div class="friso-mini" style="--n:${S.max}" role="img" aria-label="Musculación: ${n} de ${S.max} horas en tu cola, quedan ${Math.max(0, S.max - n)}">${Array.from({length: S.max}, (_, i) => `<i class="${i < n ? "lleno" : ""}"></i>`).join("")}</div>
+        <div class="limite__fila nota"><span>Todas las actividades</span><span>${n} de ${S.maxTotal}</span></div></div>
+      ${lleno ? `<p class="aviso aviso--atencion" role="status">Has llegado al máximo de ${S.max} horas de Musculación: quita una para añadir otra.</p>` : ""}
+      ${n ? `<p class="nota" style="margin-top:var(--base-espacio-3)">${n === 1 ? "Se reservará 1 hora" : `Se reservarán ${n} horas`}.${S.correoAvisos ? " Te avisamos por correo del resultado." : ""}</p>` : ""}
+    </section>
+    <section class="tarjeta" aria-labelledby="t-cola"><h2 id="t-cola">Tu cola</h2>${S.error ? `<p class="aviso aviso--error" role="alert" style="margin-bottom:var(--base-espacio-3)">${S.error}</p>` : ""}${cola}</section>
+    ${amigos}</aside>`;
+}
+
+function principal() {
+  const t = cuentaAtras(), n = S.cola.length;
+  return `${friso()}<main class="pagina" id="contenido">
+    <div class="cabeza"><h1>Musculación · Campus de Vera</h1>
+      <p>Semana del 14 al 18 de diciembre · se reserva el sábado 12 a las 10:01</p>${estadoTabla()}${avisoEjecucion()}</div>
+    <section aria-label="Horas de la semana que viene">${semana()}</section>
+    ${lateral()}</main>
+    <div class="barra-movil" role="region" aria-label="Resumen">
+      <span class="barra-movil__texto"><strong>${plural(n, "hora en tu cola", "horas en tu cola")}</strong><span class="nota" data-cuenta-corta>Faltan ${t.texto}</span></span>
+      <button class="boton" type="button" data-accion="actualizar" ${S.refrescando ? "disabled aria-busy=\"true\"" : ""}><span class="${S.refrescando ? "girando" : ""}" style="display:inline-flex">${ICON.actualizar}</span>${S.refrescando ? "Actualizando…" : "Actualizar"}</button></div>
+    ${dialogoCredenciales()}${dialogoAmigos()}`;
+}
+
+function campoClave(id, etiquetaTexto, auto) {
+  return `<div class="campo"><label class="campo__etiqueta" for="${id}">${etiquetaTexto}</label>
+    <div class="ojo"><input class="campo__control" id="${id}" type="${S.verClave ? "text" : "password"}" autocomplete="${auto}" required minlength="6">
+    <button class="ojo__boton" type="button" data-accion="ver-clave" aria-label="${S.verClave ? "Ocultar contraseña" : "Mostrar contraseña"}" aria-pressed="${S.verClave}">${ICON.ojo}</button></div></div>`;
+}
+
+function puerta() {
+  const alta = S.pantalla === "alta";
+  if (S.pantalla === "credenciales") {
+    return `<div class="puerta">${frisoPuerta()}<main class="puerta__cuerpo"><div class="puerta__tarjeta tarjeta">
+      <div><h1>Tus credenciales de la UPV</h1><p class="nota" style="margin-top:var(--base-espacio-2)">Las usamos para reservar por ti el sábado. Se sellan en tu navegador antes de enviarse: solo el proceso del sábado puede abrirlas.</p></div>
+      <form data-form="credenciales">${formCredenciales("Guardar credenciales", false)}</form></div></main></div>`;
+  }
+  return `<div class="puerta">${frisoPuerta()}<main class="puerta__cuerpo"><div class="puerta__tarjeta tarjeta">
+    <div class="puerta__marca" style="color:var(--uso-texto)">${SIMBOLO}</div>
+    <div><h1>${alta ? "Crea tu cuenta" : "Inicia sesión"}</h1>
+      <p class="nota" style="margin-top:var(--base-espacio-2)">${alta ? "Solo hacen falta un correo y una contraseña. No hay correo de confirmación: podrás continuar enseguida." : "Usa el correo con el que te registraste."}</p></div>
+    ${S.errorAcceso ? `<p class="aviso aviso--error" role="alert" id="e-acceso">Correo o contraseña incorrectos.</p>` : ""}
+    <form data-form="acceso" novalidate>
+      <div class="campo"><label class="campo__etiqueta" for="correo">Correo</label><input class="campo__control" id="correo" type="email" autocomplete="email" required ${S.errorAcceso ? 'aria-invalid="true" aria-describedby="e-acceso"' : ""}></div>
+      ${campoClave("clave", "Contraseña", alta ? "new-password" : "current-password")}
+      <button class="boton" type="submit" ${S.enviando ? "disabled aria-busy=\"true\"" : ""}>${S.enviando ? (alta ? "Creando cuenta…" : "Entrando…") : (alta ? "Crear cuenta" : "Entrar")}</button>
+    </form>
+    <button class="enlace" type="button" data-accion="${alta ? "a-entrar" : "a-alta"}">${alta ? "¿Ya tienes cuenta? Inicia sesión" : "¿No tienes cuenta? Regístrate"}</button>
+  </div></main></div>`;
+}
+function frisoPuerta() {
+  return `<header class="friso"><div class="friso__barra"><span class="friso__marca">${LOGO_H}</span>
+    <div class="friso__acciones"><button class="boton-icono" type="button" data-accion="tema" aria-label="${temaActual() === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}">${temaActual() === "dark" ? ICON.sol : ICON.luna}</button></div></div></header>`;
+}
+function formCredenciales(boton, cancelar) {
+  return `<div class="campo"><label class="campo__etiqueta" for="upv-usuario">Usuario UPV</label><input class="campo__control" id="upv-usuario" autocomplete="off" required></div>
+    ${campoClave("upv-clave", "Contraseña UPV", "new-password")}
+    <div class="fila">${cancelar ? `<button class="boton boton--secundario" type="button" data-accion="cerrar-dialogo">Cancelar</button>` : ""}
+      <button class="boton" type="submit" ${S.enviando ? "disabled aria-busy=\"true\"" : ""}>${S.enviando ? "Sellando…" : boton}</button></div>`;
+}
+
+function dialogoCredenciales() {
+  return `<dialog class="dialogo" id="d-credenciales" aria-labelledby="t-dc"><div class="dialogo__cabeza"><h2 id="t-dc">Cambiar tus credenciales</h2>
+    <button class="cerrar" type="button" data-accion="cerrar-dialogo" aria-label="Cerrar">${ICON.cerrar}</button></div>
+    <div class="dialogo__cuerpo"><p class="nota">Se sellan en tu navegador antes de enviarse. Al guardarlas, volvemos a leer tu tabla de la UPV.</p>
+    <form data-form="cambiar-credenciales" style="display:grid;gap:var(--base-espacio-4)">${formCredenciales("Guardar y actualizar", true)}</form></div></dialog>`;
+}
+
+function dialogoAmigos() {
+  const p = S.amigosPestana;
+  const fila = (a, botones) => `<div class="fila fila--persona"><span class="persona"><span class="avatar" aria-hidden="true">${esc(a.alias[0])}</span>${esc(a.alias)}</span>${botones}</div>`;
+  const panelAmigos = `<div class="dialogo__cuerpo" role="tabpanel" id="p-amigos" aria-labelledby="tab-amigos" ${p === "amigos" ? "" : "hidden"}>
+    ${S.notaAmigos ? `<p class="aviso aviso--exito" role="status">${S.notaAmigos}</p>` : ""}
+    ${S.solicitudes.length ? `<section class="seccion" aria-labelledby="s-sol"><h3 id="s-sol">Solicitudes <span class="nota">· ${S.solicitudes.length}</span></h3>
+      ${S.solicitudes.map((s) => fila(s, `<button class="boton boton--peq" type="button" data-aceptar="${s.id}" aria-label="Aceptar a ${esc(s.alias)}">Aceptar</button><button class="boton boton--secundario boton--peq" type="button" data-rechazar="${s.id}" aria-label="Rechazar a ${esc(s.alias)}">Rechazar</button>`)).join("")}</section>` : ""}
+    <section class="seccion" aria-labelledby="s-add"><h3 id="s-add">Añadir amigo</h3>
+      ${S.amigos.length ? "" : `<p class="nota">Añade a un amigo con su código y verás qué días reserva la semana que viene.</p>`}
+      <form data-form="amigo" class="campo" novalidate><label class="campo__etiqueta" for="codigo-amigo">Código de tu amigo</label>
+        <div class="fila"><input class="campo__control" id="codigo-amigo" inputmode="text" autocapitalize="characters" maxlength="9" value="${esc(S.codigoAmigo)}" style="flex:1" ${S.errorCodigo ? 'aria-invalid="true" aria-describedby="e-codigo"' : ""}>
+        <button class="boton" type="submit">Enviar solicitud</button></div>
+        ${S.errorCodigo ? `<p class="campo__error" id="e-codigo">${S.errorCodigo}</p>` : ""}</form></section>
+    <section class="seccion" aria-labelledby="s-cod"><h3 id="s-cod">Tu código</h3><div class="fila"><span class="codigo">K7M2 QXAB</span>
+      <button class="boton boton--secundario boton--peq" type="button" data-accion="copiar">Copiar</button><button class="boton boton--secundario boton--peq" type="button" data-accion="compartir">Compartir</button></div></section>
+    ${S.amigos.length ? `<section class="seccion" aria-labelledby="s-tus"><h3 id="s-tus">Tus amigos</h3>${S.amigos.map((a) => fila(a, S.confirmarQuitar === a.id
+      ? `<button class="boton boton--peligro boton--peq" type="button" data-eliminar="${a.id}" aria-label="Confirmar: eliminar a ${esc(a.alias)}">Sí, eliminar</button><button class="boton boton--secundario boton--peq" type="button" data-accion="no-eliminar">No</button>`
+      : `<button class="boton boton--secundario boton--peq" type="button" data-pedir-eliminar="${a.id}" aria-label="Eliminar a ${esc(a.alias)}">Eliminar</button>`)).join("")}</section>` : ""}
+    ${S.enviadas.length ? `<section class="seccion" aria-labelledby="s-env"><h3 id="s-env">Enviadas</h3>${S.enviadas.map((e) => fila(e, `<button class="boton boton--secundario boton--peq" type="button" data-retirar="${e.id}" aria-label="Retirar la solicitud a ${esc(e.alias)}">Retirar</button>`)).join("")}</section>` : ""}
+  </div>`;
+  const panelPerfil = `<div class="dialogo__cuerpo" role="tabpanel" id="p-perfil" aria-labelledby="tab-perfil" ${p === "perfil" ? "" : "hidden"}>
+    ${S.notaPerfil ? `<p class="aviso aviso--exito" role="status">${S.notaPerfil}</p>` : ""}
+    <section class="seccion" aria-labelledby="s-foto"><h3 id="s-foto">Tu foto</h3><div class="fila"><span class="avatar avatar--grande" aria-hidden="true">${esc(S.alias[0] || "?")}</span>
+      <button class="boton boton--secundario boton--peq" type="button" data-accion="foto" aria-label="Cambiar foto de perfil">Cambiar foto</button></div></section>
+    <form class="seccion" data-form="alias"><label class="campo__etiqueta" for="alias"><h3>Tu alias</h3></label>
+      <div class="fila"><input class="campo__control" id="alias" maxlength="24" value="${esc(S.alias)}" style="flex:1"><button class="boton" type="submit">Guardar</button></div>
+      <p class="nota">Tus amigos ven tu foto y tu alias.</p></form>
+    <section class="seccion peligro-zona" aria-labelledby="s-cuenta"><h3 id="s-cuenta">Eliminar mi cuenta</h3>
+      ${S.confirmarCuenta
+        ? `<p class="aviso aviso--error" role="alert">Se borrarán tu cuenta, tus credenciales de la UPV, tu cola y tus amigos. No se puede deshacer.</p>
+           <div class="fila"><button class="boton boton--peligro" type="button" data-accion="eliminar-cuenta">Sí, eliminar mi cuenta</button><button class="boton boton--secundario" type="button" data-accion="no-eliminar-cuenta">Cancelar</button></div>`
+        : `<p class="nota">Borra tu cuenta y todo lo que guardamos de ti.</p><div><button class="boton boton--secundario" type="button" data-accion="pedir-eliminar-cuenta">Eliminar mi cuenta</button></div>`}
+    </section></div>`;
+  const n = S.solicitudes.length;
+  return `<dialog class="dialogo" id="d-amigos" aria-labelledby="t-da"><div class="dialogo__cabeza"><h2 id="t-da">Amigos</h2>
+    <button class="cerrar" type="button" data-accion="cerrar-dialogo" aria-label="Cerrar">${ICON.cerrar}</button></div>
+    <div class="pestanas" role="tablist" aria-label="Secciones de amigos">
+      <button class="pestana" role="tab" id="tab-amigos" aria-controls="p-amigos" aria-selected="${p === "amigos"}" tabindex="${p === "amigos" ? 0 : -1}" data-pestana="amigos">Amigos${n ? `<span class="oculto-lector">, ${plural(n, "solicitud pendiente", "solicitudes pendientes")}</span> · ${n}` : ""}</button>
+      <button class="pestana" role="tab" id="tab-perfil" aria-controls="p-perfil" aria-selected="${p === "perfil"}" tabindex="${p === "perfil" ? 0 : -1}" data-pestana="perfil">Mi perfil</button></div>
+    ${panelAmigos}${panelPerfil}</dialog>`;
+}
+
+// ---------- tema ----------
+function temaActual() { return S.tema ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+
+// ---------- render ----------
+let dialogoAbierto = null;
+function pintar() {
+  document.documentElement.dataset.theme = temaActual();
+  $("#app").innerHTML = (S.pantalla === "principal" ? principal() : puerta()) + revision();
+  document.querySelectorAll("[data-oculto-movil]").forEach((el) => el.classList.add("solo-escritorio-dia"));
+  aplicarDiaMovil();
+  if (dialogoAbierto) { const d = $("#" + dialogoAbierto); if (d && !d.open) d.showModal(); }
+}
+function aplicarDiaMovil() {
+  const movil = !matchMedia("(min-width: 56.25em)").matches;
+  document.querySelectorAll(".dia").forEach((el, i) => { el.style.display = movil && i !== S.diaMovil ? "none" : ""; });
+}
+addEventListener("resize", aplicarDiaMovil);
+setInterval(() => {
+  const t = cuentaAtras();
+  const a = $("[data-cuenta]"); if (a) { a.textContent = t.texto; }
+  const b = $("[data-cuenta-corta]"); if (b) b.textContent = "Faltan " + t.texto;
+}, 1000);
+
+// ---------- acciones ----------
+function abrir(id) { dialogoAbierto = id; pintar(); }
+function cerrarDialogo() { const d = dialogoAbierto && $("#" + dialogoAbierto); dialogoAbierto = null; S.enviando = false; if (d) d.close(); pintar(); }
+function guardar(nueva, c) {
+  const anterior = S.cola; S.cola = nueva; S.guardando = c; S.error = null; pintar();
+  setTimeout(() => {
+    if (S.fallarGuardado) { S.cola = anterior; S.error = "No se ha podido guardar tu cola. Vuelve a intentarlo."; }
+    S.guardando = null; pintar();
+  }, 450);
+}
+function tocar(c) {
+  if (S.guardando) return;
+  const i = S.cola.findIndex((b) => b.c === c), a = S.cola.findIndex((b) => b.alt.includes(c));
+  if (i >= 0) return guardar(S.cola.filter((b) => b.c !== c).map((b) => ({...b, alt: b.alt.filter((x) => x !== c)})), c);
+  if (a >= 0) return guardar(S.cola.map((b) => ({...b, alt: b.alt.filter((x) => x !== c)})), c);
+  if (S.cola.length >= S.max) return;
+  guardar([...S.cola, {c, alt: []}], c);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button, [data-dia]"); if (!t) return;
+  const ds = t.dataset;
+  if (ds.cola) return tocar(ds.cola);
+  if (ds.quitar) return tocar(ds.quitar);
+  if (ds.dia) { S.diaMovil = +ds.dia; return pintar(); }
+  if (ds.pestana) { S.amigosPestana = ds.pestana; pintar(); return $("#tab-" + ds.pestana)?.focus(); }
+  if (ds.aceptar) { const s = S.solicitudes.find((x) => x.id === ds.aceptar); S.solicitudes = S.solicitudes.filter((x) => x !== s); S.amigos.push({id: s.id, alias: s.alias, cola: [codigo(2,5)]}); S.notaAmigos = `Ya sois amigos: ${s.alias}`; return pintar(); }
+  if (ds.rechazar) { S.solicitudes = S.solicitudes.filter((x) => x.id !== ds.rechazar); return pintar(); }
+  if (ds.retirar) { S.enviadas = S.enviadas.filter((x) => x.id !== ds.retirar); return pintar(); }
+  if (ds.pedirEliminar) { S.confirmarQuitar = ds.pedirEliminar; pintar(); return $(`[data-eliminar="${ds.pedirEliminar}"]`)?.focus(); }
+  if (ds.eliminar) { S.amigos = S.amigos.filter((x) => x.id !== ds.eliminar); S.confirmarQuitar = null; return pintar(); }
+  if (ds.revision) return revisar(ds.revision);
+  switch (ds.accion) {
+    case "actualizar": S.refrescando = true; S.estadoTabla = "ok"; pintar(); return setTimeout(() => { S.refrescando = false; pintar(); }, 2500);
+    case "amigos": return abrir("d-amigos");
+    case "credenciales": return abrir("d-credenciales");
+    case "cerrar-dialogo": return cerrarDialogo();
+    case "tema": S.tema = temaActual() === "dark" ? "light" : "dark"; return pintar();
+    case "salir": S.pantalla = "entrar"; return pintar();
+    case "a-alta": S.pantalla = "alta"; S.errorAcceso = false; return pintar();
+    case "a-entrar": S.pantalla = "entrar"; S.errorAcceso = false; return pintar();
+    case "ver-clave": S.verClave = !S.verClave; return pintar();
+    case "no-eliminar": S.confirmarQuitar = null; return pintar();
+    case "copiar": S.notaAmigos = "Código copiado"; return pintar();
+    case "compartir": S.notaAmigos = "Mensaje copiado para compartir"; return pintar();
+    case "foto": S.notaPerfil = "Foto guardada"; return pintar();
+    case "pedir-eliminar-cuenta": S.confirmarCuenta = true; return pintar();
+    case "no-eliminar-cuenta": S.confirmarCuenta = false; return pintar();
+    case "eliminar-cuenta": dialogoAbierto = null; S.confirmarCuenta = false; S.pantalla = "entrar"; return pintar();
+  }
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target.dataset.form;
+  if (f === "acceso") {
+    S.enviando = true; pintar();
+    return setTimeout(() => { S.enviando = false; if (S.pantalla === "alta") S.pantalla = "credenciales"; else if (S.errorAcceso) pintar(); else S.pantalla = "principal"; pintar(); }, 700);
+  }
+  if (f === "credenciales") { S.enviando = true; pintar(); return setTimeout(() => { S.enviando = false; S.pantalla = "principal"; S.refrescando = true; pintar(); setTimeout(() => { S.refrescando = false; pintar(); }, 2500); }, 800); }
+  if (f === "cambiar-credenciales") { S.enviando = true; pintar(); return setTimeout(() => { cerrarDialogo(); S.refrescando = true; S.estadoTabla = "ok"; pintar(); setTimeout(() => { S.refrescando = false; pintar(); }, 2500); }, 800); }
+  if (f === "amigo") {
+    const v = $("#codigo-amigo").value.replace(/\s/g, "").toUpperCase(); S.codigoAmigo = v; S.notaAmigos = null;
+    if (v.length !== 8) S.errorCodigo = "El código tiene 8 caracteres. Revisa que no falte ninguno.";
+    else if (v === miCodigo) S.errorCodigo = "Ese es tu propio código.";
+    else if (v === "ZZZZZZZZ") S.errorCodigo = "No existe ningún usuario con ese código. Revisa que no falte ninguna letra o pídele el código otra vez.";
+    else { S.errorCodigo = null; S.codigoAmigo = ""; S.enviadas.push({id: "e" + Date.now(), alias: "Nuevo amigo"}); S.notaAmigos = "Solicitud enviada"; }
+    return pintar();
+  }
+  if (f === "alias") { const v = $("#alias").value.trim(); if (v) { S.alias = v; S.notaPerfil = "Alias guardado"; } return pintar(); }
+});
+document.addEventListener("keydown", (e) => {
+  const tab = e.target.closest?.('[role="tab"]'); if (!tab) return;
+  const orden = ["amigos", "perfil"], i = orden.indexOf(tab.dataset.pestana);
+  const j = {ArrowRight: (i + 1) % 2, ArrowLeft: (i + 1) % 2, Home: 0, End: 1}[e.key];
+  if (j === undefined) return; e.preventDefault(); S.amigosPestana = orden[j]; pintar(); $("#tab-" + orden[j]).focus();
+});
+document.addEventListener("close", (e) => { if (e.target.matches?.("dialog") && dialogoAbierto) { dialogoAbierto = null; S.enviando = false; pintar(); } }, true);
+
+// ---------- panel de revisión (solo maqueta) ----------
+const ESTADOS = [
+  ["principal", "Semana con cola"], ["vacia", "Cola vacía"], ["limite", "Límite alcanzado"], ["actualizando", "Actualizando la tabla"],
+  ["rechazada", "Contraseña UPV rechazada"], ["limitada", "Actualizar demasiado pronto"], ["corte", "20 min antes del sábado"], ["marcha", "Reserva en marcha"],
+  ["fallo", "Error al guardar (toca una hora)"], ["festivo", "Semana con festivo"], ["amigos", "Diálogo de amigos"], ["perfil", "Mi perfil y eliminar cuenta"],
+  ["sin-amigos", "Sin amigos"], ["credenciales", "Cambiar credenciales"], ["entrar", "Inicia sesión"], ["error-acceso", "Error al entrar"], ["alta", "Crea tu cuenta"], ["credenciales-alta", "Credenciales tras el alta"],
+];
+function revision() {
+  return `<details class="revision"><summary>Maqueta · estados</summary><div>${ESTADOS.map(([id, t]) => `<button type="button" data-revision="${id}">${t}</button>`).join("")}</div></details>`;
+}
+const BASE = JSON.parse(JSON.stringify(S));
+function revisar(id) {
+  const tema = S.tema; Object.assign(S, JSON.parse(JSON.stringify(BASE))); S.tema = tema; dialogoAbierto = null;
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  ({
+    vacia: () => { S.cola = []; }, limite: () => { S.cola.push({c: codigo(2,7), alt: []}, {c: codigo(4,9), alt: []}); },
+    actualizando: () => { S.refrescando = true; }, rechazada: () => { S.estadoTabla = "rechazada"; }, limitada: () => { S.estadoTabla = "limitada"; },
+    corte: () => { S.aviso = "corte"; }, marcha: () => { S.aviso = "marcha"; }, fallo: () => { S.fallarGuardado = true; },
+    festivo: () => { S.festivo = true; S.diaMovil = 4; S.cola = S.cola.filter((b) => dondeEsta(b.c).d !== 4); },
+    amigos: () => { dialogoAbierto = "d-amigos"; }, perfil: () => { dialogoAbierto = "d-amigos"; S.amigosPestana = "perfil"; S.confirmarCuenta = true; },
+    "sin-amigos": () => { S.amigos = []; S.solicitudes = []; S.enviadas = []; dialogoAbierto = "d-amigos"; },
+    credenciales: () => { dialogoAbierto = "d-credenciales"; }, entrar: () => { S.pantalla = "entrar"; },
+    "error-acceso": () => { S.pantalla = "entrar"; S.errorAcceso = true; }, alta: () => { S.pantalla = "alta"; }, "credenciales-alta": () => { S.pantalla = "credenciales"; },
+  }[id] || (() => {}))();
+  pintar();
+}
+const inicial = new URLSearchParams(location.search).get("estado");
+if (inicial) revisar(inicial); else pintar();
+</script>
+</body>
+</html>

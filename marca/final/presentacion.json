@@ -1,0 +1,43 @@
+{
+ "brand": "upv-auto",
+ "tagline": "Tu hora del gimnasio, reservada el sábado a las 10:01",
+ "brief": "Web que reserva sola las horas de musculación del polideportivo de Vera (UPV) cada sábado. Para estudiantes que no quieren estar pegados al ordenador a las 10:00. Rojo por la UPV, sin usar sus marcas.",
+ "adjectives": [
+  "puntual",
+  "fiable",
+  "cercana",
+  "alegre"
+ ],
+ "criteria": "Una sola forma reconocible a 16 px, funciona en un color, se lee como persona y como la u del nombre.",
+ "industry": "consumer-app",
+ "nav": [
+  "Mi semana",
+  "Amigos",
+  "Entrar"
+ ],
+ "brand_color": "#c8102e",
+ "greyscale": false,
+ "designer": "upv-auto",
+ "round": 7,
+ "concepts": [
+  {
+   "name": "La u que celebra",
+   "symbol": "upv-auto-simbolo.svg",
+   "lockup": "upv-auto-horizontal.svg",
+   "symbol_on_tile": "upv-auto-icono-app.svg",
+   "idea": "La u de upv-auto es una persona con los brazos arriba: ya tiene su hora.",
+   "rationale": [
+    "Letra y persona en la misma forma: identifica sin explicar",
+    "La cabeza roja es el único color: el punto que se recuerda",
+    "Construida con un solo grosor y remates redondos; el logotipo comparte su geometría"
+   ],
+   "lockup_on_dark": "upv-auto-horizontal-oscuro.svg"
+  }
+ ],
+ "recommendation": "La u que celebra, elegida por el usuario en la ronda 6 (opción B).",
+ "next_steps": [
+  "Aplicar el icono y el favicon en la web",
+  "Usar el logotipo en la cabecera del rediseño",
+  "Revisar marcas registradas antes de usarlo fuera del proyecto"
+ ]
+}

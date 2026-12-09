@@ -1,0 +1,57 @@
+{"version":1,
+ "titulo":"upv-auto · Rediseño de la web: encuadre y dirección visual",
+ "fecha":"2026-12-09",
+ "parada":"1",
+ "contexto":[
+  "Mismo contenido y funciones, cara nueva, 2 semanas. Base: PRODUCT.md, INVENTARIO.md (212 textos, 17 vistas) y RECORRIDOS.md.",
+  "Referencias reales medidas (adn.py): SevenGrid, Dropset, Cal.com, Amie, Tiempo y Fixtured. Se toma su disciplina (escala, ritmo, densidad), nunca su aspecto.",
+  "Otras dos ideas quedaron como alternativas por si no te convence ninguna: un panel de salidas de estación (la cola como filas que cambian letra a letra) y una tarjeta de embarque (tu reserva como billete). Las pinto si las pides.",
+  "Las capturas son la primera pantalla a 1280 px con datos de ejemplo (nombres y plazas inventados)."
+ ],
+ "flujo":[
+  {"n":"1","titulo":"Encuadre y dirección","detalle":"Esta página","parada":true},
+  {"n":"2","titulo":"Sistema de diseño","detalle":"Colores claro y oscuro con contraste AA, tipografía, piezas","parada":false},
+  {"n":"3","titulo":"Maqueta navegable con los textos finales","detalle":"Móvil y escritorio, todos los estados","parada":true},
+  {"n":"4","titulo":"Código y verificación","detalle":"Por tareas, con presupuesto de rendimiento","parada":false}
+ ],
+ "decidido":[
+  {"que":"Apetito","valor":"2 semanas; si no cabe, se recorta alcance"},
+  {"que":"Alcance","valor":"Mismas funciones; sin cambios en la reserva del sábado ni en Supabase"},
+  {"que":"Rendimiento","valor":"El rediseño no puede empeorar lo medido (LCP móvil, peticiones al entrar)"}
+ ],
+ "decisiones":[
+  {"id":"D1","pregunta":"¿Qué dirección visual?",
+   "opciones":[
+    {"id":"A","titulo":"Azulejo valenciano","detalle":"La semana se ve como un paño de azulejos: cada hora es una pieza, las tuyas salen esmaltadas en cobalto con una flor de azahar y numeradas según tu orden. Friso cobalto arriba, ocre para «pocas plazas», verde para «hay plazas», barro para lleno o festivo. Ves la semana entera de un vistazo. De las ideas descartadas toma: en el móvil un día ocupa la pantalla y el siguiente está a un deslizamiento; solo cuatro colores de estado, siempre con el mismo significado; cinco tamaños de letra, nada entre medias; y al marcar una hora el azulejo se asienta en dos pasos secos (90 ms), sin animaciones blandas. Riesgo: es la que más se aleja de la web actual y la cuadrícula de 5 días en el móvil hay que resolverla día a día.","imagen":"../direcciones/a-azulejo/1280.png","recomendada":true},
+    {"id":"B","titulo":"Horario impreso del polideportivo","detalle":"Una tabla con el ritmo de columnas de un horario impreso: horas en filas, días en columnas, plazas subrayadas en fluorescente, llenos tachados y tus horas marcadas con un sello rojo «EN TU COLA». Muy fácil de leer y con los códigos de grupo a la vista. Riesgo: se parece mucho a la tabla de la UPV y a lo que haría cualquiera, y la tabla de 5 columnas es difícil de llevar al móvil.","imagen":"../direcciones/b-horario/1280.png","recomendada":false},
+    {"id":"C","titulo":"Estándar de apps de reservas","detalle":"Lo que hacen Cal.com y similares: blanco, un color de acento, pestañas por día y lista de horas con botón «Añadir». Se entiende a la primera y es lo más barato de hacer. Riesgo: no tiene nada propio; se olvida en cuanto se cierra.","imagen":"../direcciones/c-estandar/1280.png","recomendada":false},
+    {"id":"D","titulo":"Otra tirada","detalle":"Descarto estas tres y preparo otras (puedes pedir más seguras o más atrevidas). Cuesta otra ronda antes de seguir.","recomendada":false}
+   ]},
+  {"id":"D2","pregunta":"¿Desde dónde se usa sobre todo? (decide qué pantalla se diseña primero)",
+   "opciones":[
+    {"id":"A","titulo":"Móvil","detalle":"Se diseña primero a 390 px y el escritorio se adapta. Es el supuesto de PRODUCT.md.","recomendada":true},
+    {"id":"B","titulo":"Ordenador","detalle":"Se diseña primero a 1280 px; el móvil queda como versión reducida.","recomendada":false},
+    {"id":"C","titulo":"Los dos por igual","detalle":"Se diseñan a la vez; cuesta más tiempo de maqueta.","recomendada":false}
+   ]},
+  {"id":"D3","pregunta":"¿Cómo sabremos que el rediseño ha funcionado?",
+   "opciones":[
+    {"id":"A","titulo":"Las tres señales propuestas","detalle":"Elegir las horas en menos de 30 s desde el móvil (prueba con 3 usuarios), ninguna pregunta de «¿se ha guardado?» en el chat en 2 semanas, y verificador a 0 altos y 0 medios con LCP móvil < 1,2 s.","recomendada":true},
+    {"id":"B","titulo":"Solo las técnicas","detalle":"Verificador y LCP; sin prueba con usuarios.","recomendada":false}
+   ]},
+  {"id":"D4","pregunta":"«Eliminar cuenta» existe en el código pero no tiene botón. ¿Le damos sitio?",
+   "opciones":[
+    {"id":"A","titulo":"Sí, en «Mi perfil», con confirmación","detalle":"Un enlace discreto al final del perfil y un paso de confirmación. Es lo que se espera cuando se guardan credenciales de alguien.","recomendada":true},
+    {"id":"B","titulo":"No, sigue sin pantalla","detalle":"Quien quiera borrarse tiene que pedírtelo a ti.","recomendada":false}
+   ]},
+  {"id":"D5","pregunta":"El botón «Inscribirse ya» está siempre deshabilitado con «Próximamente». ¿Qué hacemos?",
+   "opciones":[
+    {"id":"A","titulo":"Quitarlo","detalle":"No hace nada hoy; quitarlo deja la pantalla más limpia. Si algún día existe, vuelve.","recomendada":true},
+    {"id":"B","titulo":"Mantenerlo deshabilitado","detalle":"Se queda como aviso de algo futuro.","recomendada":false}
+   ]},
+  {"id":"D6","pregunta":"Textos repetidos o contradictorios (cola vacía dicha dos veces, el límite con dos frases, «Conectado a la UPV» antes de saberlo, «Cancelar» con tres sentidos, errores de Supabase en inglés). ¿Se unifican?",
+   "opciones":[
+    {"id":"A","titulo":"Sí, una frase por idea y todo en español","detalle":"Te enseño los textos nuevos en la maqueta (parada 2) antes de tocar nada; los que cambian van marcados.","recomendada":true},
+    {"id":"B","titulo":"No, se quedan como están","detalle":"Solo cambia el aspecto.","recomendada":false}
+   ]}
+ ],
+ "respuesta":"Responde `ok` para aceptar todo lo recomendado, o por ejemplo `ok, D1 B, D2 C`."}

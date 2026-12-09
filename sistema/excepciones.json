@@ -1,0 +1,7 @@
+{
+  "_nota": "Excepciones del verificador (--excepciones). Cada una con su motivo.",
+  "excepciones": [
+    {"id": "AUTO-TIPO", "selector": ".campo__control", "motivo": "Los campos usan 16 px (no 15 px de cuerpo) para que iOS no haga zoom al enfocarlos; ver piezas.md §5."},
+    {"id": "*", "selector": ".revision", "motivo": "Panel de estados de la maqueta para revisarla; no forma parte del producto."}
+  ]
+}
