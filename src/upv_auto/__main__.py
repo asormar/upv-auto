@@ -25,7 +25,7 @@ from pathlib import Path
 
 from upv_auto.adapters.httpx_booking import HttpxActivityTableClient
 from upv_auto.adapters.httpx_cas_auth import FallbackAuthenticator, HttpxCasAuthenticator
-from upv_auto.adapters.httpx_session import HttpxSessionVerifier
+from upv_auto.adapters.httpx_session import HttpxSessionVerifier, LoginLandingVerifier
 from upv_auto.adapters.playwright_auth import PlaywrightCasAuthenticator
 from upv_auto.adapters.system_clock import SystemClock
 from upv_auto.adapters.console import ConsoleNotifier
@@ -353,7 +353,9 @@ def _refresh(args: argparse.Namespace) -> int:
                 HttpxCasAuthenticator(entry_url=config.upv.entry_url),
                 lambda: PlaywrightCasAuthenticator(entry_url=config.upv.entry_url),
             )
-            verifier = HttpxSessionVerifier(session_check_url=config.upv.session_check_url)
+            # The CAS login already landed on the page the session check
+            # would fetch again (see `LoginLandingVerifier`).
+            verifier = LoginLandingVerifier()
             return refresh_user(
                 request_id,
                 config,

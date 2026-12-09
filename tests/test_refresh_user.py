@@ -14,9 +14,10 @@ from contextlib import nullcontext
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from fakes import FakeActivityTableClient, FakeAuthenticator, FakeClock, FakeNotifier, FakeVerifier, error, table
+from fakes import FakeActivityTableClient, FakeAuthenticator, FakeClock, FakeNotifier, FakeVerifier, error, expired, table
 
 from upv_auto.__main__ import _sync_settings, main
+from upv_auto.adapters.httpx_session import LoginLandingVerifier
 from upv_auto.app.refresh_user import refresh_user
 from upv_auto.config import AppConfig, UpvConfig, WindowConfig
 from upv_auto.domain.errors import CredentialsUnavailable
@@ -500,3 +501,26 @@ def test_refresh_logs_phase_timings_on_failure(caplog):
     (line,) = _timing_lines(caplog)
     assert line == "Refresh timings: credentials 0.1s, login 2.0s, fetch 0.0s, save 0.0s, total 2.1s"
     assert REQUEST_ID not in line
+
+
+def test_a_bad_session_with_the_login_landing_verifier_saves_nothing_and_fails_cleanly():
+    """The refresh skips the separate session check (`LoginLandingVerifier`):
+    if the session were bad anyway, the table download says so and the
+    request closes as a failed fetch, with nothing cached."""
+    directory = FakeUserDirectory(make_job())
+
+    exit_code = refresh_user(
+        REQUEST_ID,
+        base_config(),
+        directory,
+        WorkingOpener(),
+        FakeAuthenticator(),
+        LoginLandingVerifier(),
+        FakeNotifier(),
+        FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ)),
+        FakeActivityTableClient(fetch_results=[expired()]),
+    )
+
+    assert exit_code == 1
+    assert directory.saved == []
+    assert directory.finished == [(REQUEST_ID, False, "fetch_failed")]
