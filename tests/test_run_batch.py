@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from fakes import FakeActivityTableClient, FakeAuthenticator, FakeClock, FakeNotifier, FakeVerifier, error, sanctioned, table
 
-from upv_auto.app.run_batch import BufferedNotifier, run_batch
+from upv_auto.app.run_batch import CREDENTIALS_REJECTED_SKIP_NOTE, BufferedNotifier, run_batch
 from upv_auto.config import AppConfig, UpvConfig, WindowConfig
 from upv_auto.app.book_slot import _MAX_MISSING_ROUNDS
 from upv_auto.domain.errors import AuthenticationBlocked, AuthenticationFailed, AuthenticationUnavailable
@@ -48,6 +48,8 @@ class FakeUserDirectory:
         self.current: dict[str, list[BookingTarget] | Exception] = {}
         self.current_calls: list[tuple[str, datetime]] = []
         self.clock: FakeClock | None = None
+        self.marked_rejected: list[tuple[str, str]] = []
+        self.mark_error: Exception | None = None
 
     def roster(self) -> list[UserRecord]:
         return list(self._roster)
@@ -65,6 +67,12 @@ class FakeUserDirectory:
     def record_result(self, user_id: str, run_id: str, status: str, summary: str) -> None:
         self.results.append((user_id, run_id, status, summary))
 
+    def mark_credentials_rejected(self, user_id: str, sealed: str) -> bool:
+        self.marked_rejected.append((user_id, sealed))
+        if self.mark_error is not None:
+            raise self.mark_error
+        return True
+
     def claim_request(self, request_id: str):  # pragma: no cover - not exercised here
         raise NotImplementedError
 
@@ -78,17 +86,22 @@ class FakeUserDirectory:
 class FakeCredentialOpener:
     """Deterministically "unseals" a test sealed value into a matching username."""
 
+    def __init__(self) -> None:
+        self.opened: list[str] = []
+
     def open(self, sealed: str, key_id: str) -> Credentials:
+        self.opened.append(sealed)
         return Credentials(username=f"user-{sealed}", password="pw")
 
 
-def make_user(user_id: str, sealed: str) -> UserRecord:
+def make_user(user_id: str, sealed: str, *, credentials_rejected: bool = False) -> UserRecord:
     return UserRecord(
         user_id=user_id,
         email=f"{user_id}@example.test",
         sealed_credentials=sealed,
         key_id="k1",
         bookings=[BookingTarget((SLOT,))],
+        credentials_rejected=credentials_rejected,
     )
 
 
@@ -148,7 +161,8 @@ def test_one_users_login_failure_does_not_block_the_others():
 
     assert result == 0  # rejected credentials are B's own result, not a failed run
     statuses = {user_id: status for user_id, _, status, _ in directory.results}
-    assert statuses == {"u-a": "booked", "u-b": "incomplete", "u-c": "booked"}
+    assert statuses == {"u-a": "booked", "u-b": "credentials_rejected", "u-c": "booked"}
+    assert directory.marked_rejected == [("u-b", "b")]  # B's refused sealed value, exactly
     # Every user was still recorded and still emailed — B's failure was isolated.
     assert set(sent.keys()) == {"u-a", "u-b", "u-c"}
     assert sent["u-b"].messages  # got a message describing its own failure
@@ -407,11 +421,72 @@ def test_rejected_credentials_stay_green_are_not_retried_and_the_email_says_why(
 
     assert result == 0
     [(_, _, status, summary)] = directory.results
-    assert status == "incomplete"
+    assert status == "credentials_rejected"
+    assert directory.marked_rejected == [("u-a", "a")]  # marked with the exact sealed value refused
     assert authenticators[0].calls == 1  # no second login attempt in this run
     assert "rejected your username or password" in summary
     assert "update your UPV credentials" in summary
-    assert "user 1/1: finished with status incomplete" in caplog.text
+    assert "user 1/1: finished with status credentials_rejected" in caplog.text
+    assert "u-a" not in caplog.text and "example.test" not in caplog.text
+
+
+def test_a_user_whose_credentials_were_already_rejected_is_skipped_without_opening_or_logging_in(caplog):
+    directory = FakeUserDirectory([make_user("u-a", "a", credentials_rejected=True)])
+    opener = FakeCredentialOpener()
+    authenticators: list[FakeAuthenticator] = []
+    client = FakeActivityTableClient(fetch_results=[])  # any fetch would raise
+    sent = FakeNotifier()
+
+    def authenticator_factory(config: AppConfig) -> FakeAuthenticator:
+        authenticator = FakeAuthenticator()
+        authenticators.append(authenticator)
+        return authenticator
+
+    with caplog.at_level("WARNING"):
+        result = run_batch(
+            base_config(),
+            directory,
+            opener,
+            authenticator_factory,
+            lambda config: FakeVerifier(valid=True),
+            lambda config: nullcontext(client),
+            lambda user: sent,
+            FakeClock(datetime(2024, 1, 6, 10, 0, 0, tzinfo=TZ)),
+            RUN_ID,
+            skip_wait=True,
+        )
+
+    assert result == 0  # the user's own fixable outcome: the run stays green
+    assert opener.opened == []  # the sealed credentials are never even opened
+    assert authenticators == []  # and no login is attempted against them
+    assert client.calls == []
+    assert directory.marked_rejected == []  # already marked: nothing new to mark
+    [(user_id, _, status, summary)] = directory.results
+    assert (user_id, status) == ("u-a", "credentials_rejected")
+    expected_note = (
+        "La UPV rechazó tu contraseña la última vez, así que esta semana no hemos entrado ni reservado. "
+        "Cámbiala con el botón de la llave en la web y el próximo sábado volverá a reservar."
+    )
+    assert summary == expected_note == CREDENTIALS_REJECTED_SKIP_NOTE
+    assert sent.messages == [expected_note]
+    assert "credentials already rejected; skipping login" in caplog.text
+    assert "u-a" not in caplog.text and "example.test" not in caplog.text
+
+
+def test_a_failure_to_mark_newly_rejected_credentials_turns_the_run_red(caplog):
+    directory = FakeUserDirectory([make_user("u-a", "a")])
+    directory.mark_error = RuntimeError("PostgREST 500 for u-a@example.test")
+
+    with caplog.at_level("ERROR"):
+        result, directory, notifier, _ = run_with(
+            authenticator_error=AuthenticationFailed("CAS login rejected: Credenciales inválidas."),
+            directory=directory,
+        )
+
+    assert result == 1  # the protection was not put in place: a system failure
+    assert [s for *_, s, _ in directory.results] == ["credentials_rejected"]
+    assert directory.marked_rejected == [("u-a", "a")]  # the mark was attempted, with the exact sealed value
+    assert "could not mark the credentials as rejected: RuntimeError" in caplog.text
     assert "u-a" not in caplog.text and "example.test" not in caplog.text
 
 

@@ -72,6 +72,7 @@ class SupabaseRestUserDirectory:
                 sealed_credentials=row["sealed"],
                 key_id=row["key_id"],
                 bookings=[parse_booking_dict(b) for b in row["bookings"]],
+                credentials_rejected=bool(row.get("credentials_rejected", False)),
             )
             for row in response.json()
         ]
@@ -97,6 +98,17 @@ class SupabaseRestUserDirectory:
             headers={"Prefer": "return=minimal"},
         )
         response.raise_for_status()
+
+    def mark_credentials_rejected(self, user_id: str, sealed: str) -> bool:
+        """Stamp `rejected_at` via the `mark_credentials_rejected()` RPC, but
+        only while the stored row still holds this exact sealed value (the RPC
+        returns False otherwise, e.g. the user already saved new credentials)."""
+        response = self._client.post(
+            "/rpc/mark_credentials_rejected",
+            json={"p_user_id": user_id, "p_sealed": sealed},
+        )
+        response.raise_for_status()
+        return bool(response.json())
 
     def claim_request(self, request_id: str) -> RefreshJob | None:
         """Load the job data for a request already claimed by the `refresh`

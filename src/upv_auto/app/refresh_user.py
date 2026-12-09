@@ -199,11 +199,22 @@ def refresh_user(
                 # The UPV rejected this user's password ("Login failed: ..." was
                 # already notified by `authenticate`, and the request is closed
                 # as failed above so the web shows the fix-your-credentials
-                # message). That is not a system failure, so the run exits 0 and
-                # `refresh.yml` stays green; only if closing the request itself
-                # failed (a Supabase error) is this a 1. A captcha/2FA block
-                # ("blocked") and every system failure still return 1.
-                return 0 if finished else 1
+                # message). Mark the stored password rejected so it is not sent
+                # again (by a refresh or the Saturday batch) until the user
+                # saves new credentials. That is not a system failure, so the
+                # run exits 0 and `refresh.yml` stays green; only if closing the
+                # request itself failed (a Supabase error) or the mark could
+                # not be set is this a 1. A captcha/2FA block ("blocked") and
+                # every system failure still return 1.
+                marked = True
+                try:
+                    directory.mark_credentials_rejected(job.user_id, job.sealed_credentials)
+                except Exception as exc:
+                    logger.error(
+                        "Could not mark the credentials as rejected: %s", type(exc).__name__
+                    )
+                    marked = False
+                return 0 if finished and marked else 1
             return 1
 
         marks["save_started"] = perf_counter()

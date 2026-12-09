@@ -66,6 +66,17 @@ class UserDirectory(Protocol):
         """Record one user's outcome for this batch run."""
         ...
 
+    def mark_credentials_rejected(self, user_id: str, sealed: str) -> bool:
+        """Mark the user's stored UPV credentials as rejected by the CAS.
+
+        The mark only lands while the stored row still holds this exact
+        `sealed` value: if the user has already saved new credentials, nothing
+        is marked and this returns False. Returns True when the mark was set —
+        from then on the stored password must not be sent to the CAS again
+        until the user saves different credentials.
+        """
+        ...
+
     def claim_request(self, request_id: str) -> RefreshJob | None:
         """Load the job data for an already-claimed schedule-refresh request."""
         ...

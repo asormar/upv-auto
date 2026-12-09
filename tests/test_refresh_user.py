@@ -48,6 +48,8 @@ class FakeUserDirectory:
         self._job = job
         self.saved: list[tuple[str, dict]] = []
         self.finished: list[tuple[str, bool, str | None]] = []
+        self.marked_rejected: list[tuple[str, str]] = []
+        self.mark_error: Exception | None = None
 
     def roster(self):  # pragma: no cover - not exercised here
         raise NotImplementedError
@@ -66,6 +68,12 @@ class FakeUserDirectory:
 
     def finish_request(self, request_id: str, ok: bool, error_code: str | None) -> None:
         self.finished.append((request_id, ok, error_code))
+
+    def mark_credentials_rejected(self, user_id: str, sealed: str) -> bool:
+        self.marked_rejected.append((user_id, sealed))
+        if self.mark_error is not None:
+            raise self.mark_error
+        return True
 
 
 class FailingOpener:
@@ -247,6 +255,7 @@ def test_login_failure_finishes_the_request_as_failed():
     # still notified exactly as before.
     assert result == 0
     assert directory.finished == [(REQUEST_ID, False, "credentials_rejected")]
+    assert directory.marked_rejected == [("u-1", "sealed")]  # so the refused password is not sent again
     assert directory.saved == []
     assert any("Login failed: bad credentials" in m for m in notifier.messages)
 
@@ -271,7 +280,35 @@ def test_blocked_login_still_returns_error():
 
     assert result == 1
     assert directory.finished == [(REQUEST_ID, False, "credentials_rejected")]
+    assert directory.marked_rejected == []  # a captcha block is not a rejected password: no mark
     assert directory.saved == []
+
+
+def test_a_failure_to_mark_rejected_credentials_returns_error(caplog):
+    directory = FakeUserDirectory(job=make_job())
+    directory.mark_error = RuntimeError("PostgREST 500")
+    from upv_auto.domain.errors import AuthenticationFailed
+
+    with caplog.at_level(logging.ERROR, logger="upv_auto.app.refresh_user"):
+        result = refresh_user(
+            REQUEST_ID,
+            base_config(),
+            directory,
+            WorkingOpener(),
+            FakeAuthenticator(error=AuthenticationFailed("bad credentials")),
+            FakeVerifier(valid=True),
+            FakeNotifier(),
+            FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ)),
+            FakeActivityTableClient(fetch_results=[]),
+        )
+
+    # The protection was not put in place, so the refresh reports failure —
+    # but the request is still closed with its own code for the web.
+    assert result == 1
+    assert directory.finished == [(REQUEST_ID, False, "credentials_rejected")]
+    assert directory.marked_rejected == [("u-1", "sealed")]  # attempted, with the job's exact sealed value
+    assert "Could not mark the credentials as rejected: RuntimeError" in caplog.text
+    assert "u-1" not in caplog.text
 
 
 class NoCredentialsDirectory(FakeUserDirectory):

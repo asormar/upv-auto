@@ -53,6 +53,14 @@ CREDENTIALS_REJECTED_NOTE = (
     "Please update your UPV credentials in the web app; the booking was not retried."
 )
 
+# Approved copy for a user whose stored password was already rejected in an
+# earlier run: this week no login is attempted at all, so the note says so
+# (and that saving new credentials in the web re-enables booking).
+CREDENTIALS_REJECTED_SKIP_NOTE = (
+    "La UPV rechazó tu contraseña la última vez, así que esta semana no hemos entrado ni reservado. "
+    "Cámbiala con el botón de la llave en la web y el próximo sábado volverá a reservar."
+)
+
 
 def run_batch(
     config: AppConfig,
@@ -210,9 +218,11 @@ def _process_user(
     Returns False only for a failure of the system, which makes the run exit
     non-zero: an unexpected exception, a result that cannot be recorded (e.g. a
     Supabase error), or a booking that UPV's unavailability prevented. What
-    happened *to the user* (rejected or unreadable credentials, a sanction, a
-    group that is full or hidden by a holiday) is recorded and emailed to them
-    but returns True: the run stays green.
+    happened *to the user* (rejected or unreadable credentials — including a
+    stored password already rejected in an earlier run, which is skipped
+    without unsealing it or logging in — a sanction, a group that is full or
+    hidden by a holiday) is recorded and emailed to them but returns True:
+    the run stays green.
 
     `label` names the user only as an opaque index (platform-operations
     spec's "Public Log Hygiene"): logs never carry `user.user_id` or
@@ -223,60 +233,83 @@ def _process_user(
     ok = False
 
     try:
-        credentials = credential_opener.open(user.sealed_credentials, user.key_id)
-        if on_credentials_opened is not None:
-            on_credentials_opened(credentials)
-
-        user_config = dataclasses.replace(
-            config, credentials=credentials, bookings=user.bookings, email=None
-        )
-        def refresh_bookings() -> list[BookingTarget] | None:
-            # The roster is a snapshot from batch start, but the web autosaves
-            # every queue edit: re-read just before this user books. Booking
-            # the old queue beats not booking, so any failure keeps the snapshot.
-            try:
-                fresh = directory.current_bookings(user.user_id)
-            except Exception as exc:
-                logger.warning(
-                    "%s: could not re-read the queue (%s); using the batch-start snapshot",
-                    label,
-                    type(exc).__name__,
-                )
-                return None
-            logger.info(
-                "%s: queue re-read, %s",
-                label,
-                "unchanged" if fresh == user.bookings else "changed since the batch started",
-            )
-            return fresh
-
-        with table_client_factory(user_config) as table_client:
-            login = _OneAtATimeLogin(
-                authenticator_factory(user_config), verifier_factory(user_config), login_lock
-            )
-            use_case = BookSlotUseCase(
-                authenticator=login,
-                verifier=login,
-                table_client=table_client,
-                notifier=notifier,
-                clock=clock,
-                config=user_config,
-                refresh_bookings=refresh_bookings,
-            )
-            exit_code = use_case.execute(skip_wait=skip_wait)
-
-        if exit_code == 0:
-            status = "booked"
-            ok = True
+        if user.credentials_rejected:
+            # The CAS already refused this exact stored password in an earlier
+            # run: do not unseal it or send another login against it. The user
+            # saving new credentials in the web clears the mark, so the next
+            # run processes them normally again.
+            logger.warning("%s: credentials already rejected; skipping login", label)
+            status = "credentials_rejected"
+            ok = True  # the user's own fixable outcome, not a system failure
+            notifier.notify(CREDENTIALS_REJECTED_SKIP_NOTE)
         else:
-            # Not booking everything is the user's own result unless the
-            # system failed (UPV down/blocking us, a table that kept erroring):
-            # only that makes the run red.
-            status = "incomplete"
-            ok = use_case.failure_kind is not FailureKind.SYSTEM
-            if use_case.login_rejected:
-                logger.warning("%s: UPV rejected the credentials; not retrying", label)
-                notifier.notify(CREDENTIALS_REJECTED_NOTE)
+            credentials = credential_opener.open(user.sealed_credentials, user.key_id)
+            if on_credentials_opened is not None:
+                on_credentials_opened(credentials)
+
+            user_config = dataclasses.replace(
+                config, credentials=credentials, bookings=user.bookings, email=None
+            )
+            def refresh_bookings() -> list[BookingTarget] | None:
+                # The roster is a snapshot from batch start, but the web autosaves
+                # every queue edit: re-read just before this user books. Booking
+                # the old queue beats not booking, so any failure keeps the snapshot.
+                try:
+                    fresh = directory.current_bookings(user.user_id)
+                except Exception as exc:
+                    logger.warning(
+                        "%s: could not re-read the queue (%s); using the batch-start snapshot",
+                        label,
+                        type(exc).__name__,
+                    )
+                    return None
+                logger.info(
+                    "%s: queue re-read, %s",
+                    label,
+                    "unchanged" if fresh == user.bookings else "changed since the batch started",
+                )
+                return fresh
+
+            with table_client_factory(user_config) as table_client:
+                login = _OneAtATimeLogin(
+                    authenticator_factory(user_config), verifier_factory(user_config), login_lock
+                )
+                use_case = BookSlotUseCase(
+                    authenticator=login,
+                    verifier=login,
+                    table_client=table_client,
+                    notifier=notifier,
+                    clock=clock,
+                    config=user_config,
+                    refresh_bookings=refresh_bookings,
+                )
+                exit_code = use_case.execute(skip_wait=skip_wait)
+
+            if exit_code == 0:
+                status = "booked"
+                ok = True
+            else:
+                # Not booking everything is the user's own result unless the
+                # system failed (UPV down/blocking us, a table that kept erroring):
+                # only that makes the run red.
+                status = "incomplete"
+                ok = use_case.failure_kind is not FailureKind.SYSTEM
+                if use_case.login_rejected:
+                    logger.warning("%s: UPV rejected the credentials; not retrying", label)
+                    notifier.notify(CREDENTIALS_REJECTED_NOTE)
+                    status = "credentials_rejected"
+                    try:
+                        # Stop this password being sent again next week (and in
+                        # refreshes): mark it rejected as long as the stored
+                        # row still holds the sealed value just refused.
+                        directory.mark_credentials_rejected(user.user_id, user.sealed_credentials)
+                    except Exception as exc:
+                        logger.error(
+                            "%s: could not mark the credentials as rejected: %s",
+                            label,
+                            type(exc).__name__,
+                        )
+                        ok = False  # the protection is not in place: a system failure
     except CredentialsUnavailable:
         logger.warning("%s: credentials unavailable, skipping", label)
         status = "credentials_unavailable"

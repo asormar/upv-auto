@@ -39,6 +39,7 @@ def test_roster_calls_batch_roster_rpc_and_parses_bookings():
                     "sealed": "sealed-ciphertext",
                     "key_id": "v1",
                     "bookings": [{"group_code": "MUS021", "alternatives": ["MUS036"]}],
+                    "credentials_rejected": True,
                 }
             ],
         )
@@ -54,6 +55,46 @@ def test_roster_calls_batch_roster_rpc_and_parses_bookings():
     assert user.key_id == "v1"
     assert len(user.bookings) == 1
     assert [slot.group_code for slot in user.bookings[0].options] == ["MUS021", "MUS036"]
+    assert user.credentials_rejected is True
+
+
+def test_roster_without_the_credentials_rejected_column_defaults_to_false():
+    # A `batch_roster()` predating migration 0010 has no such column: roster
+    # rows then simply read as not rejected.
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=[
+                {
+                    "user_id": "u-1",
+                    "email": "alice@example.test",
+                    "sealed": "sealed-ciphertext",
+                    "key_id": "v1",
+                    "bookings": [{"group_code": "MUS021"}],
+                }
+            ],
+        )
+
+    with make_directory(handler) as directory:
+        roster = directory.roster()
+
+    assert roster[0].credentials_rejected is False
+
+
+def test_mark_credentials_rejected_posts_to_the_rpc_and_returns_its_boolean():
+    for returned in (True, False):
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            assert request.method == "POST"
+            assert request.url.path == "/rest/v1/rpc/mark_credentials_rejected"
+            assert request.headers["apikey"] == SERVICE_KEY
+            assert request.headers["Authorization"] == f"Bearer {SERVICE_KEY}"
+            body = json.loads(request.content)
+            assert body == {"p_user_id": "u-1", "p_sealed": "sealed-ciphertext"}
+            return httpx.Response(200, json=returned)
+
+        with make_directory(handler) as directory:
+            assert directory.mark_credentials_rejected("u-1", "sealed-ciphertext") is returned
 
 
 def test_current_bookings_reads_one_users_queue_row():

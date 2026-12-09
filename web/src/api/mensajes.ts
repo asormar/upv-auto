@@ -49,6 +49,11 @@ export const REFRESH_INVALID_TRIGGER_MESSAGE =
 /** Unknown refresh failure (any unrecognized code or transport error). */
 export const REFRESH_FAILED_MESSAGE =
   "No se pudo actualizar el horario. Inténtalo de nuevo en unos minutos.";
+/** `credentials_rejected`: the stored UPV password was already rejected by
+ * the CAS, so no refresh is claimed until the user saves new credentials
+ * (the refresh Edge Function's 409, and a finished request's `error_code`). */
+export const REFRESH_CREDENTIALS_REJECTED_MESSAGE =
+  "La UPV ha rechazado tu usuario o contraseña. Cámbialos con el botón de la llave.";
 
 /** Local FastAPI backend (`api/local.ts`) failure: the server's `detail` and
  * HTTP status are logged, never shown. */

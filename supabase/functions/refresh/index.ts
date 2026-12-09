@@ -76,6 +76,13 @@ Deno.serve(async (req) => {
   });
 
   if (claimError) {
+    // `claim_refresh` raises this for a manual refresh whose stored UPV
+    // password was already rejected by the CAS (migration 0010): the caller
+    // must fix their credentials, not retry — a 409 with its own code, which
+    // the web translates, instead of the generic claim failure below.
+    if (claimError.message.includes("credentials_rejected")) {
+      return jsonResponse({ error: "credentials_rejected" }, 409, origin);
+    }
     return jsonResponse({ error: "claim_failed" }, 500, origin);
   }
 

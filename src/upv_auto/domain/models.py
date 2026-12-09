@@ -131,6 +131,7 @@ class UserRecord:
     sealed_credentials: str
     key_id: str
     bookings: list[BookingTarget]
+    credentials_rejected: bool = False
 
 
 @dataclass(frozen=True)

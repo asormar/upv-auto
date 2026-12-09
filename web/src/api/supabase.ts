@@ -16,6 +16,7 @@ import {
   PROFILE_LOAD_FAILED_MESSAGE,
   QUEUE_SAVE_FAILED_MESSAGE,
   REFRESH_CLAIM_FAILED_MESSAGE,
+  REFRESH_CREDENTIALS_REJECTED_MESSAGE,
   REFRESH_DISPATCH_FAILED_MESSAGE,
   REFRESH_FAILED_MESSAGE,
   REFRESH_INVALID_TRIGGER_MESSAGE,
@@ -167,6 +168,10 @@ const KNOWN_REFRESH_ERRORS: Record<string, string> = {
   // they are different situations, so they now say different things.
   claim_failed: REFRESH_CLAIM_FAILED_MESSAGE,
   invalid_trigger: REFRESH_INVALID_TRIGGER_MESSAGE,
+  // claim_refresh raises this (Edge Function 409) when the stored UPV
+  // password was already rejected by the CAS: no new login is attempted
+  // until the user saves new credentials.
+  credentials_rejected: REFRESH_CREDENTIALS_REJECTED_MESSAGE,
 };
 
 async function readErrorCode(error: unknown): Promise<string | null> {
