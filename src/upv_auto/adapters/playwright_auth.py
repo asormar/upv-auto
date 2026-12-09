@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_ENTRY_URL = "https://intranet.upv.es/pls/soalu/est_intranet.Ni_portal_n?P_IDIOMA=c"
 CAS_HOST = "cas.upv.es"
 LOGIN_TIMEOUT_MS = 30_000
+SCREENSHOT_TIMEOUT_MS = 5_000
 ARTIFACTS_DIR = Path("artifacts")
 
 # Defensive: any of these appearing on the login page means we cannot proceed
@@ -150,7 +151,13 @@ class PlaywrightCasAuthenticator:
             ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
             timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             path = ARTIFACTS_DIR / f"login-failure-{timestamp}.png"
-            page.screenshot(path=str(path))
+            page.screenshot(path=str(path), timeout=SCREENSHOT_TIMEOUT_MS)
             logger.info("Saved failure screenshot to %s", path)
-        except Exception:  # pragma: no cover - best-effort debugging aid
-            logger.exception("Failed to save debug screenshot")
+        except Exception as exc:  # pragma: no cover - best-effort debugging aid
+            # One WARNING line, no traceback: a hung page must not delay the
+            # next user's login or flood the log. Collapse whitespace so a
+            # multiline Playwright error (e.g. its call log) stays on one line.
+            message = " ".join(str(exc).split())
+            logger.warning(
+                "Failed to save debug screenshot: %s: %s", type(exc).__name__, message
+            )
