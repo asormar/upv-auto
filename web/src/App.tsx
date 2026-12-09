@@ -1,5 +1,5 @@
 import NumberFlow from "@number-flow/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BACKEND,
   getConfig,
@@ -15,7 +15,6 @@ import { useFriends } from "./api/useFriends";
 import { useRefreshStatus } from "./api/useRefreshStatus";
 import { DayRail } from "./components/DayRail";
 import { FriendsButton } from "./components/FriendsButton";
-import { FriendsDialog } from "./components/FriendsDialog";
 import { FriendsLive } from "./components/FriendsLive";
 import { FriendsWeek } from "./components/FriendsWeek";
 import { RunNotice } from "./components/RunNotice";
@@ -24,13 +23,25 @@ import { QueuePanelSkeleton } from "./components/QueuePanelSkeleton";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { WeekBar } from "./components/WeekBar";
 import { Alert, Clock, Key, Refresh, Shield, SignOut } from "./components/icons";
-import { CredentialsDialog } from "./components/CredentialsDialog";
 import { describeActivity } from "./activity";
 import { NextRun } from "./components/NextRun";
 import { nextRunAt, runPhase } from "./nextRun";
 import { useClock } from "./useClock";
 import { completeWeek } from "./week";
 import { DEFAULT_TIMEZONE, zonedIsoDate } from "./zone";
+
+// Both dialogs (and everything only they use: friends panel/profile,
+// avatar upload, the credentials form) are fetched only when opened.
+// They render as overlays above an unchanged page, so a null fallback
+// moves nothing on screen.
+const FriendsDialog = lazy(() =>
+  import("./components/FriendsDialog").then((module) => ({ default: module.FriendsDialog })),
+);
+const CredentialsDialog = lazy(() =>
+  import("./components/CredentialsDialog").then((module) => ({
+    default: module.CredentialsDialog,
+  })),
+);
 
 export default function App() {
   const [config, setConfig] = useState<Config | null>(null);
@@ -204,16 +215,22 @@ export default function App() {
   return (
     <div className="shell">
       {editingCredentials && (
-        <CredentialsDialog
-          onClose={() => setEditingCredentials(false)}
-          onSaved={() => {
-            setEditingCredentials(false);
-            void refreshStatus.triggerCredentialsRefresh();
-          }}
-        />
+        <Suspense fallback={null}>
+          <CredentialsDialog
+            onClose={() => setEditingCredentials(false)}
+            onSaved={() => {
+              setEditingCredentials(false);
+              void refreshStatus.triggerCredentialsRefresh();
+            }}
+          />
+        </Suspense>
       )}
       {BACKEND === "supabase" && <FriendsLive notice={friends.notice} silenced={friendsOpen} />}
-      {friendsOpen && <FriendsDialog state={friends} onClose={() => setFriendsOpen(false)} />}
+      {friendsOpen && (
+        <Suspense fallback={null}>
+          <FriendsDialog state={friends} onClose={() => setFriendsOpen(false)} />
+        </Suspense>
+      )}
       {schedule?.demo && (
         <div className="demobar">
           <Alert />

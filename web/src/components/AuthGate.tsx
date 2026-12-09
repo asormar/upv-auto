@@ -1,10 +1,17 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { BACKEND, getSession, hasCredentials, onAuthStateChange } from "../api";
 import { Clock, Refresh } from "./icons";
 import { SignIn } from "./SignIn";
-import { CredentialsForm } from "./CredentialsForm";
 import { ThemeToggle } from "./ThemeToggle";
+
+// Only needed after a successful sign-in with no saved UPV credentials;
+// the signed-out screen never downloads it (nor the sealing path it ends
+// in). The fallback reuses the gate's own loading hint, so the card keeps
+// the size the "Cargando…" step already gave it.
+const CredentialsForm = lazy(() =>
+  import("./CredentialsForm").then((module) => ({ default: module.CredentialsForm })),
+);
 
 type GateState =
   | { phase: "loading" }
@@ -86,7 +93,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
           )}
           {state.phase === "signed-out" && <SignIn />}
           {state.phase === "needs-credentials" && (
-            <CredentialsForm onSaved={() => setState({ phase: "ready" })} />
+            <Suspense
+              fallback={
+                <p className="authgate-hint authgate-loading">
+                  <span className="spin">
+                    <Refresh size={14} />
+                  </span>
+                  Cargando…
+                </p>
+              }
+            >
+              <CredentialsForm onSaved={() => setState({ phase: "ready" })} />
+            </Suspense>
           )}
         </div>
       </div>
