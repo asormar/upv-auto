@@ -1,2 +1,34 @@
-/* T26: semana y azulejos: WeekBar, DayRail y el Azulejo nuevo. Punto de partida en maqueta/plantilla.html: .semana, .dia, .dia__azulejos, .leyenda, .azulejo--inscrito/--guardando/--bloqueado.
-   Vacío a propósito (T25): solo esta tarea escribe aquí. Retira también de ../styles.css las clases viejas de sus componentes. */
+/* Semana y azulejos (T26). De maqueta/plantilla.html: .semana, .dia,
+   .dia__azulejos, .leyenda y .azulejo--inscrito/--guardando/--bloqueado,
+   más el bloque ≥900 px que enseña la semana entera. La pieza .azulejo
+   y el selector .dias viven en base.css (sistema/piezas.md §4 y §8). */
+
+.dias__dia { flex: none; white-space: nowrap; }
+
+.semana { display: grid; gap: var(--base-espacio-4); }
+.dia { display: grid; gap: var(--base-espacio-3); align-content: start; }
+.dia[data-oculto-movil] { display: none; }
+.dia__titulo { display: none; }
+.dia__azulejos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--base-espacio-2); }
+.dia__azulejos .azulejo--cerrado { grid-column: 1 / -1; }
+.dia__azulejos > .nota { grid-column: 1 / -1; }
+.azulejo--inscrito { border-color: var(--uso-texto); }
+.azulejo--guardando { opacity: 0.6; }
+.azulejo--bloqueado { cursor: not-allowed; }
+.azulejo__etiqueta { font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
+.leyenda { display: flex; flex-wrap: wrap; gap: var(--base-espacio-4); margin: 0; padding: 0; list-style: none; }
+.leyenda li { display: inline-flex; align-items: center; gap: var(--base-espacio-2); }
+.muestra-color { width: var(--base-espacio-3); height: var(--base-espacio-3); border-radius: var(--base-radio-azulejo); border: var(--base-grosor-fino) solid var(--uso-borde); }
+
+@media (min-width: 56.25em) {
+  .dias { display: none; }
+  .semana { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--base-espacio-3); }
+  .dia { display: grid !important; }
+  .dia__titulo { display: flex; justify-content: space-between; align-items: baseline; }
+  .dia__azulejos { grid-template-columns: 1fr; }
+}
+
+/* Lleno esta semana pero reservable para la siguiente: se puede pulsar. */
+.azulejo--encolable { cursor: pointer; }
+.azulejo--encolable:hover { border-color: var(--uso-borde-control); }
+.azulejo--encolable.azulejo--bloqueado { cursor: not-allowed; }

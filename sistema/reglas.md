@@ -52,7 +52,7 @@ Una sola frase para cada idea (cola vacía, límite, sesión caducada); ningún 
 ## 3. Piezas
 
 ### DS-AZULEJO-01 · La hora es un azulejo
-Botón con la hora en `t3` y el estado en `nota`. Estados: libre, pocas, lleno (desactivado, barro), en tu cola (rojo, número de orden en la esquina), inscrito esta semana, festivo, guardando. **Manual** · alta.
+Botón con la hora en `t3` y el estado en `nota`. Estados: libre, pocas, lleno (barro; se puede añadir igualmente, porque la tabla es la de esta semana y la cola reserva la siguiente), en tu cola (rojo, número de orden en la esquina), inscrito esta semana, festivo, guardando. **Manual** · alta.
 
 ### DS-AZULEJO-02 · El número de orden es el de la cola
 El círculo de la esquina muestra la posición en la cola, no otra cosa. **Manual** · media.
@@ -73,6 +73,7 @@ Fondo `--componente-navegacion-fondo` a todo el ancho y borde inferior recto, si
 - 2026-12-09 · Sobre el friso rojo la cabeza roja del logo no se ve: en el friso el logo va en blanco entero. Alternativa: logo de color sobre una pastilla blanca. Pendiente de ver en la maqueta (parada 2).
 
 ## 5. Decisiones tomadas
+- 2026-12-09 · Lleno sigue siendo reservable (corrección de la maqueta, que lo dejaba desactivado): la tabla de la UPV es la semana en curso y la cola reserva la siguiente; así funcionaba la web anterior.
 - 2026-12-09 · Parada 2: cabecera recta sin cenefa (opción C); el límite se queda como seis azulejos en fila (original), tras ver 18 alternativas.
 - 2026-12-09 · Parada 1: dirección azulejo en rojo, móvil primero, eliminar cuenta en «Mi perfil», quitar «Inscribirse ya», unificar textos (LOG T18).
 - 2026-12-09 · Logo «u que celebra», u #111111 y cabeza #c8102e (LOG T24).

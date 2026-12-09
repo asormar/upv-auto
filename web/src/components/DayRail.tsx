@@ -1,133 +1,96 @@
-import type { Slot } from "../api";
-import { Alert, Check, Minus, Plus } from "./icons";
+import type { Day, Slot } from "../api";
+import { Azulejo } from "./Azulejo";
+import { dayLabel, queuedCount, shortDayName } from "./WeekBar";
 
 interface Props {
-  slots: Slot[];
+  day: Day;
+  /** Position in the week, for the title's id. */
+  index: number;
+  /** Calendar day-of-month of the booked week; undefined when unknown. */
+  dateNumber?: number;
+  /** Mobile only: every day but the selected one is hidden (≥900 px all show). */
+  hiddenOnMobile?: boolean;
   busy: boolean;
   limitReached: boolean;
-  closed?: boolean;
-  notice?: string;
+  /** Per-activity maximum, for the blocked tile's title. */
+  limitMax?: number;
   onToggle: (slot: Slot) => void;
 }
 
-function describe(slot: Slot): string {
-  if (slot.queued) {
-    const base = slot.is_alternative
-      ? `Alternativa de la reserva ${slot.priority} · ${slot.code}`
-      : `En la cola del sábado · ${slot.code}`;
-    // The UPV table has no week marker, so an enrolment shown here is the
-    // current week's, never next week's.
-    return slot.state === "ENROLLED" ? `${base} · ya la tienes esta semana` : base;
-  }
-  if (slot.state === "ENROLLED") return `Inscrito esta semana · ${slot.code}`;
-  if (slot.state === "BOOKABLE") {
-    const places = slot.free_places ?? 0;
-    return `${slot.code} · ${places} ${places === 1 ? "plaza libre" : "plazas libres"}`;
-  }
-  if (slot.state === "FULL") return `${slot.code} · completo ahora mismo`;
-  return `${slot.code} · sin plazo abierto`;
+function subtitle(day: Day): string {
+  if (day.closed) return "Festivo";
+  const mine = queuedCount(day);
+  if (mine > 0) return `${mine} en tu cola`;
+  if (day.typical) return "Habitual";
+  if (day.slots.length === 0) return "Sin datos";
+  return `${day.slots.length} ${day.slots.length === 1 ? "hora" : "horas"}`;
 }
 
-export function DayRail({ slots, busy, limitReached, closed, notice, onToggle }: Props) {
-  const banner = notice && (
-    <span
-      role="note"
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 8,
-        fontSize: 14,
-        color: "var(--warn-ink)",
-        background: "var(--warn-bg)",
-        borderRadius: 12,
-        padding: "12px 14px",
-        lineHeight: 1.45,
-      }}
-    >
-      <Alert size={16} />
-      <span>{notice}</span>
-    </span>
+/**
+ * One column of the week (maqueta `semana()`): day title (desktop only)
+ * and its azulejos — two columns on mobile, one stacked column at ≥900 px
+ * (.semana.css hides the non-selected days on mobile only).
+ *
+ * A closed day shows only the festivo note from `week.ts`; a typical day
+ * keeps its notice above its usual (not yet open) slots.
+ */
+export function DayRail({
+  day,
+  index,
+  dateNumber,
+  hiddenOnMobile,
+  busy,
+  limitReached,
+  limitMax,
+  onToggle,
+}: Props) {
+  const titleId = `dia-${index}`;
+  const closedNote = day.closed ? (
+    <div className="azulejo azulejo--cerrado" role="note">
+      {day.notice ?? "Es festivo: no hay sesiones este día"}
+    </div>
+  ) : null;
+
+  const tiles = (
+    <>
+      {day.slots.map((slot) => (
+        <Azulejo
+          key={slot.code}
+          slot={slot}
+          dayLabel={dayLabel(day, dateNumber)}
+          busy={busy}
+          limitReached={limitReached}
+          limitMax={limitMax}
+          onToggle={onToggle}
+        />
+      ))}
+    </>
   );
 
-  if (slots.length === 0) {
-    return (
-      banner || (
-        <p style={{ color: "var(--muted)", fontSize: 15 }}>
-          Este día no tiene grupos en la tabla de la UPV.
-        </p>
-      )
-    );
-  }
-
   return (
-    <>
-      {banner}
-      <div className="rail">
-        {slots.map((slot) => {
-          const open = slot.state === "BOOKABLE";
-          const mine = slot.queued;
-          const tone = mine
-            ? "mine"
-            : slot.state === "ENROLLED"
-              ? "enrolled"
-              : open
-                ? "open"
-                : "dim";
-          const blocked = !mine && (limitReached || closed);
-          const action = mine ? "Quitar" : slot.state === "ENROLLED" ? "Reservar de nuevo" : "Reservar";
-
-          return (
-            <div className={`slot ${tone}`} key={slot.code}>
-              <span className="hour num">{slot.time.split("-")[0]}</span>
-              <span className="node" />
-              <div className="block">
-                <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
-                  <span className="when num">{slot.time}</span>
-                  <span className="detail">{describe(slot)}</span>
-                </span>
-                <span className="actions">
-                  {slot.state === "ENROLLED" && (
-                    <span
-                      className="tag-enrolled"
-                      title="Es tu plaza de la semana en curso: la UPV no distingue semanas"
-                    >
-                      <Check size={14} /> Inscrito esta semana
-                    </span>
-                  )}
-                  {open && !mine && (
-                    // Not built yet: enrolling for the *current* week goes
-                    // through UPV's own booking link, which the bot only
-                    // follows on Saturday. Shown disabled so the button never
-                    // promises something it does not do.
-                    <button className="cta ghost" disabled title="Próximamente">
-                      Inscribirse ya
-                    </button>
-                  )}
-                  <button
-                    // The strong accent is for hours you can actually take now;
-                    // queueing a full hour is still allowed, just quieter.
-                    className={`cta press ${mine || !open ? "ghost" : ""}`.trim()}
-                    // Every row says the same verb: the hour tells a screen reader which.
-                    aria-label={slot.time ? `${action} ${slot.time.replace("-", "–")}` : undefined}
-                    onClick={() => onToggle(slot)}
-                    disabled={busy || blocked}
-                    title={
-                      !blocked
-                        ? undefined
-                        : closed
-                          ? "Es festivo: no hay sesiones este día"
-                          : "Has llegado al límite de la UPV para esta actividad"
-                    }
-                  >
-                    {mine ? <Minus /> : <Plus />}
-                    {action}
-                  </button>
-                </span>
-              </div>
-            </div>
-          );
-        })}
+    <section
+      className="dia"
+      aria-labelledby={titleId}
+      data-oculto-movil={hiddenOnMobile || undefined}
+    >
+      <h3 className="dia__titulo" id={titleId}>
+        {shortDayName(day)}
+        {dateNumber !== undefined ? ` ${dateNumber}` : ""}
+        <span className="nota">{subtitle(day)}</span>
+      </h3>
+      {day.notice && !day.closed && (
+        <p className="aviso aviso--atencion" role="note">
+          {day.notice}
+        </p>
+      )}
+      <div className="dia__azulejos">
+        {closedNote ??
+          (day.slots.length === 0 ? (
+            <p className="nota">Este día no tiene grupos en la tabla de la UPV.</p>
+          ) : (
+            tiles
+          ))}
       </div>
-    </>
+    </section>
   );
 }

@@ -22,7 +22,7 @@ import { QueuePanel } from "./components/QueuePanel";
 import { QueuePanelSkeleton } from "./components/QueuePanelSkeleton";
 import { Logo } from "./components/Logo";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { WeekBar } from "./components/WeekBar";
+import { WeekBar, bookedDayNumbers } from "./components/WeekBar";
 import { Alert, Key, Refresh, SignOut } from "./components/icons";
 import { describeActivity } from "./activity";
 import { NextRun } from "./components/NextRun";
@@ -387,18 +387,30 @@ export default function App() {
           <RunNotice phase={phase} timeZone={timeZone} />
         </div>
 
-        <div className="pagina__semana">
-          <WeekBar days={days} activeIndex={dayIndex} onSelect={setDayIndex} />
+        <section aria-label="Horas de la semana que viene">
+          <WeekBar
+            days={days}
+            activeIndex={dayIndex}
+            onSelect={setDayIndex}
+            dates={bookedDayNumbers(days, nextRunDate, timeZone)}
+          />
 
           {schedule ? (
-            <DayRail
-              slots={day?.slots ?? []}
-              busy={busy}
-              limitReached={limitReached}
-              closed={day?.closed}
-              notice={day?.notice}
-              onToggle={toggleSlot}
-            />
+            <div className="semana">
+              {days.map((d, i) => (
+                <DayRail
+                  key={`${i}-${d.name}`}
+                  day={d}
+                  index={i}
+                  dateNumber={bookedDayNumbers(days, nextRunDate, timeZone)[i]}
+                  hiddenOnMobile={d !== day}
+                  busy={busy}
+                  limitReached={limitReached}
+                  limitMax={limits?.max_per_activity}
+                  onToggle={toggleSlot}
+                />
+              ))}
+            </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {Array.from({ length: 6 }, (_, index) => (
@@ -406,7 +418,28 @@ export default function App() {
               ))}
             </div>
           )}
-        </div>
+          <ul className="leyenda nota" aria-label="Leyenda">
+            <li>
+              <span className="azulejo__pip" />
+              Hay plazas
+            </li>
+            <li>
+              <span className="azulejo__pip" style={{ background: "var(--uso-pocas)" }} />
+              Pocas plazas
+            </li>
+            <li>
+              <span className="muestra-color" style={{ background: "var(--uso-lleno-fondo)" }} />
+              Lleno o festivo
+            </li>
+            <li>
+              <span
+                className="muestra-color"
+                style={{ background: "var(--uso-en-cola)", borderColor: "var(--uso-en-cola)" }}
+              />
+              En tu cola
+            </li>
+          </ul>
+        </section>
 
         {limits && config ? (
           <QueuePanel
