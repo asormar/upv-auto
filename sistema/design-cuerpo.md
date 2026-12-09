@@ -2,10 +2,10 @@
 Azulejo valenciano en rojo (parada 1, 2026-12-09). La semana es un paño de azulejos: cada hora es una pieza; las tuyas salen esmaltadas en rojo y numeradas por orden. El rojo viene de la cabeza del logo («la u que celebra»), no de la marca de la UPV, que no se usa.
 
 ## Color
-Estrategia comprometida en el marco: la cabecera es un friso rojo a todo el ancho, con el borde recto (opción C de la parada 2); el resto es esmalte blanco frío (no crema). Cuatro tintas de estado, siempre con el mismo significado y nunca decorativas:
+Estrategia comprometida en el marco: la cabecera es un friso rojo a todo el ancho, con el borde recto (opción C de la parada 2); el resto es esmalte blanco frío (no crema). Tres tintas de estado y un gris, siempre con el mismo significado y nunca decorativas:
 - **rojo** = en tu cola (azulejo esmaltado) y acciones;
 - **verde hoja** = hay plazas;
-- **azafrán** = pocas plazas;
+- **gris de junta** = pocas plazas y avisos (opción E de la parada 2: sin un color más);
 - **barro sin esmaltar** = lleno, cerrado o festivo.
 
 Los textos de estado nunca dependen solo del color: el azulejo lleva su palabra («Lleno», «3 plazas», «En tu cola»).

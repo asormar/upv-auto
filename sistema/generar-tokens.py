@@ -30,8 +30,6 @@ base = {
     "rojo": ramp({"100": "#fde8eb", "200": "#f9c4cc", "300": "#ff8fa0", "700": "#c8102e", "800": "#a20c25", "900": "#7a091c", "950": "#3d0610"}),
     # Verde hoja: hay plazas.
     "hoja": ramp({"100": "#e3f2e8", "300": "#86d0a0", "700": "#2a7447", "950": "#0e2a19"}),
-    # Ocre azafrán: pocas plazas / avisos.
-    "azafran": ramp({"100": "#fdf1d6", "300": "#f2c25c", "500": "#d99a1e", "700": "#7f5300", "950": "#33240a"}),
     # Barro sin esmaltar: lleno, cerrado, festivo.
     "barro": ramp({"100": "#efe8e0", "200": "#e2d7ca", "600": "#6b5d50", "700": "#55493e", "900": "#2b241e"}),
     "tinta": ramp({"900": "#111111"}),
@@ -58,7 +56,7 @@ base = {
   "sombra": {"$type": "shadow", "baja": shadow(0.10, 1, 3), "baja-oscura": shadow(0.5, 1, 3), "media": shadow(0.14, 8, 24), "media-oscura": shadow(0.55, 8, 24)},
 }
 
-E, R, H, A, B = "base.color.esmalte", "base.color.rojo", "base.color.hoja", "base.color.azafran", "base.color.barro"
+E, R, H, B = "base.color.esmalte", "base.color.rojo", "base.color.hoja", "base.color.barro"
 uso = {
   "$description": "Semánticos. Única capa que cambia en modo oscuro.",
   "$type": "color",
@@ -79,15 +77,16 @@ uso = {
   "en-cola": ref(f"{R}.700", f"{R}.700"),
   "sobre-en-cola": ref(f"{E}.0", f"{E}.0"),
   "plazas": ref(f"{H}.700", f"{H}.300"),
-  "pocas": ref(f"{A}.700", f"{A}.300"),
+  # Gris de junta (parada 2, opción E): «pocas plazas» y avisos sin color propio.
+  "pocas": ref(f"{E}.600", f"{E}.300"),
   "lleno-fondo": ref(f"{B}.100", f"{B}.900"),
   "lleno-texto": ref(f"{B}.700", f"{B}.200"),
   "error": ref(f"{R}.800", f"{R}.300"),
   "error-fondo": ref(f"{R}.100", f"{R}.950"),
   "exito": ref(f"{H}.700", f"{H}.300"),
   "exito-fondo": ref(f"{H}.100", f"{H}.950"),
-  "aviso": ref(f"{A}.700", f"{A}.300"),
-  "aviso-fondo": ref(f"{A}.100", f"{A}.950"),
+  "aviso": ref(f"{E}.600", f"{E}.300"),
+  "aviso-fondo": ref(f"{E}.100", f"{E}.850"),
   "desactivado-fondo": ref(f"{E}.100", f"{E}.800"),
   "desactivado-texto": ref(f"{E}.500", f"{E}.400"),
   "sombra": {"$type": "shadow",

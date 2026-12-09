@@ -87,10 +87,6 @@
         "hex": "#2A7447",
         "token": "var(--uso-plazas)"
       },
-      "uso.pocas": {
-        "hex": "#7F5300",
-        "token": "var(--uso-pocas)"
-      },
       "uso.lleno-fondo": {
         "hex": "#EFE8E0",
         "token": "var(--uso-lleno-fondo)"
@@ -106,10 +102,6 @@
       "uso.exito-fondo": {
         "hex": "#E3F2E8",
         "token": "var(--uso-exito-fondo)"
-      },
-      "uso.aviso-fondo": {
-        "hex": "#FDF1D6",
-        "token": "var(--uso-aviso-fondo)"
       },
       "uso.fondo (oscuro)": {
         "hex": "#0E1116",
@@ -155,10 +147,6 @@
         "hex": "#86D0A0",
         "token": "var(--uso-plazas)"
       },
-      "uso.pocas (oscuro)": {
-        "hex": "#F2C25C",
-        "token": "var(--uso-pocas)"
-      },
       "uso.lleno-fondo (oscuro)": {
         "hex": "#2B241E",
         "token": "var(--uso-lleno-fondo)"
@@ -170,10 +158,6 @@
       "uso.exito-fondo (oscuro)": {
         "hex": "#0E2A19",
         "token": "var(--uso-exito-fondo)"
-      },
-      "uso.aviso-fondo (oscuro)": {
-        "hex": "#33240A",
-        "token": "var(--uso-aviso-fondo)"
       },
       "uso.desactivado-fondo (oscuro)": {
         "hex": "#232933",

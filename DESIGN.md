@@ -21,15 +21,15 @@ colors:
   en-cola: "#c8102e"
   sobre-en-cola: "#ffffff"
   plazas: "#2a7447"
-  pocas: "#7f5300"
+  pocas: "#4a5466"
   lleno-fondo: "#efe8e0"
   lleno-texto: "#55493e"
   error: "#a20c25"
   error-fondo: "#fde8eb"
   exito: "#2a7447"
   exito-fondo: "#e3f2e8"
-  aviso: "#7f5300"
-  aviso-fondo: "#fdf1d6"
+  aviso: "#4a5466"
+  aviso-fondo: "#e9edf3"
   desactivado-fondo: "#e9edf3"
   desactivado-texto: "#626d7e"
   fondo-oscuro: "#0e1116"
@@ -49,15 +49,15 @@ colors:
   en-cola-oscuro: "#c8102e"
   sobre-en-cola-oscuro: "#ffffff"
   plazas-oscuro: "#86d0a0"
-  pocas-oscuro: "#f2c25c"
+  pocas-oscuro: "#b7c1cf"
   lleno-fondo-oscuro: "#2b241e"
   lleno-texto-oscuro: "#e2d7ca"
   error-oscuro: "#ff8fa0"
   error-fondo-oscuro: "#3d0610"
   exito-oscuro: "#86d0a0"
   exito-fondo-oscuro: "#0e2a19"
-  aviso-oscuro: "#f2c25c"
-  aviso-fondo-oscuro: "#33240a"
+  aviso-oscuro: "#b7c1cf"
+  aviso-fondo-oscuro: "#1b2029"
   desactivado-fondo-oscuro: "#232933"
   desactivado-texto-oscuro: "#8a95a6"
 typography:
@@ -235,10 +235,10 @@ components:
 Azulejo valenciano en rojo (parada 1, 2026-12-09). La semana es un paño de azulejos: cada hora es una pieza; las tuyas salen esmaltadas en rojo y numeradas por orden. El rojo viene de la cabeza del logo («la u que celebra»), no de la marca de la UPV, que no se usa.
 
 ## Color
-Estrategia comprometida en el marco: la cabecera es un friso rojo a todo el ancho, con el borde recto (opción C de la parada 2); el resto es esmalte blanco frío (no crema). Cuatro tintas de estado, siempre con el mismo significado y nunca decorativas:
+Estrategia comprometida en el marco: la cabecera es un friso rojo a todo el ancho, con el borde recto (opción C de la parada 2); el resto es esmalte blanco frío (no crema). Tres tintas de estado y un gris, siempre con el mismo significado y nunca decorativas:
 - **rojo** = en tu cola (azulejo esmaltado) y acciones;
 - **verde hoja** = hay plazas;
-- **azafrán** = pocas plazas;
+- **gris de junta** = pocas plazas y avisos (opción E de la parada 2: sin un color más);
 - **barro sin esmaltar** = lleno, cerrado o festivo.
 
 Los textos de estado nunca dependen solo del color: el azulejo lleva su palabra («Lleno», «3 plazas», «En tu cola»).
