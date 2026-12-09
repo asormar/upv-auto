@@ -1,23 +1,24 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { deleteAccount } from "../api";
 import type { FriendsState } from "../api/useFriends";
 import { fileToAvatar } from "../avatarImage";
 import { messageOf } from "../friendsMessages";
 import { Avatar } from "./Avatar";
 import { ErrorBanner } from "./ErrorBanner";
-import { Check, Refresh } from "./icons";
+import { Refresh } from "./icons";
 
 const NOTE_MS = 1500;
 const ALIAS_MAX = 24;
 
 function Spinner() {
   return (
-    <span className="spin">
+    <span className="girando" aria-hidden="true">
       <Refresh size={14} />
     </span>
   );
 }
 
-/** What the user's friends see of them: a photo and an alias. */
+/** What the user's friends see of them: a photo and an alias. Plus, at the end, leaving for good. */
 export function FriendsProfile({ state }: { state: FriendsState }) {
   const { profile } = state;
   const aliasId = useId();
@@ -33,6 +34,12 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
   const pickButton = useRef<HTMLButtonElement>(null);
   const pickInput = useRef<HTMLInputElement>(null);
 
+  const [confirmingAccount, setConfirmingAccount] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const deleteAccountButton = useRef<HTMLButtonElement>(null);
+  const confirmAccountButton = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!aliasSaved) return;
     const timer = window.setTimeout(() => setAliasSaved(false), NOTE_MS);
@@ -45,8 +52,20 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
     return () => window.clearTimeout(timer);
   }, [photoNote]);
 
+  // Asking «¿de verdad?» puts the focus on its answer, as with a friend.
+  useEffect(() => {
+    if (confirmingAccount) confirmAccountButton.current?.focus();
+  }, [confirmingAccount]);
+
   const aliasValue = aliasDraft ?? profile?.alias ?? "";
   const aliasChanged = aliasValue.trim() !== (profile?.alias ?? "");
+  const profileNote = aliasSaved
+    ? "Alias guardado"
+    : photoNote === "saved"
+      ? "Foto guardada"
+      : photoNote === "removed"
+        ? "Foto eliminada"
+        : null;
 
   const saveAlias = async (event: FormEvent) => {
     event.preventDefault();
@@ -87,64 +106,81 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
     if (file) void changePhoto(file);
   };
 
+  const removeAccount = async () => {
+    setAccountBusy(true);
+    setAccountError(null);
+    try {
+      // deleteAccount() also signs out: AuthGate swaps the whole app for the
+      // sign-in screen, dialog included, so there is nothing left to close.
+      await deleteAccount();
+    } catch (cause) {
+      setAccountError(messageOf(cause));
+      setAccountBusy(false);
+    }
+  };
+
+  const cancelAccountRemoval = () => {
+    setConfirmingAccount(false);
+    setAccountError(null);
+    deleteAccountButton.current?.focus();
+  };
+
   return (
     <>
-      <section className="fd-section">
-        <h3 className="fd-heading">Tu foto</h3>
-        <div className="fd-photo">
-          <Avatar name={profile?.alias ?? ""} src={profile?.avatar} size={72} />
-          <div className="fd-photo-side">
-            <div className="fd-photo-actions">
-              {/* The picker is the hidden input; this is the control people reach. */}
-              <button
-                ref={pickButton}
-                className="cta sm ghost press"
-                type="button"
-                disabled={!profile}
-                aria-busy={photoBusy}
-                aria-label="Cambiar foto de perfil"
-                onClick={() => !photoBusy && pickInput.current?.click()}
-              >
-                {photoBusy && <Spinner />}
-                Cambiar foto
-              </button>
-              <input
-                ref={pickInput}
-                className="visually-hidden"
-                type="file"
-                accept="image/*"
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={onPick}
-              />
-              {profile?.avatar && (
-                <button
-                  className="cta sm ghost press"
-                  type="button"
-                  disabled={photoBusy}
-                  onClick={() => void changePhoto(null)}
-                >
-                  Eliminar foto
-                </button>
-              )}
-            </div>
-            <span className="fd-note ok" role="status">
-              {photoNote && (
-                <>
-                  <Check size={13} /> {photoNote === "saved" ? "Foto guardada" : "Foto eliminada"}
-                </>
-              )}
-            </span>
-          </div>
+      {profileNote && (
+        <p className="aviso aviso--exito" role="status">
+          {profileNote}
+        </p>
+      )}
+
+      <section className="seccion" aria-labelledby="perfil-foto">
+        <h3 id="perfil-foto">Tu foto</h3>
+        <div className="fila">
+          <Avatar name={profile?.alias ?? ""} src={profile?.avatar} size={64} className="avatar--grande" />
+          {/* The picker is the hidden input; this is the control people reach. */}
+          <button
+            ref={pickButton}
+            className="boton boton--secundario boton--peq"
+            type="button"
+            disabled={!profile}
+            aria-busy={photoBusy}
+            aria-label="Cambiar foto de perfil"
+            onClick={() => !photoBusy && pickInput.current?.click()}
+          >
+            {photoBusy && <Spinner />}
+            Cambiar foto
+          </button>
+          <input
+            ref={pickInput}
+            className="oculto-lector"
+            type="file"
+            accept="image/*"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={onPick}
+          />
+          {profile?.avatar && (
+            <button
+              className="boton boton--secundario boton--peq"
+              type="button"
+              disabled={photoBusy}
+              onClick={() => void changePhoto(null)}
+            >
+              Eliminar foto
+            </button>
+          )}
         </div>
         <ErrorBanner message={photoError} />
       </section>
 
-      <form className="fd-section field" onSubmit={saveAlias}>
-        <label htmlFor={aliasId}>Tu alias</label>
-        <div className="fd-inline">
+      <form className="seccion campo" onSubmit={saveAlias}>
+        <label className="campo__etiqueta" htmlFor={aliasId}>
+          <h3>Tu alias</h3>
+        </label>
+        <div className="fila amigos-campo-fila">
           <input
             id={aliasId}
+            className="campo__control"
             type="text"
             maxLength={ALIAS_MAX}
             autoComplete="nickname"
@@ -157,7 +193,7 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
             }}
           />
           <button
-            className="cta sm ghost press"
+            className="boton"
             type="submit"
             disabled={aliasBusy || !aliasChanged || aliasValue.trim() === ""}
             aria-busy={aliasBusy}
@@ -166,17 +202,58 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
             Guardar
           </button>
         </div>
-        <span className="fd-note ok" role="status">
-          {aliasSaved && (
-            <>
-              <Check size={13} /> Alias guardado
-            </>
-          )}
-        </span>
+        <p className="nota">Tus amigos ven tu foto y tu alias.</p>
         <ErrorBanner message={aliasError} />
       </form>
 
-      <p className="fd-footnote">Tus amigos ven tu foto y tu alias.</p>
+      <section className="seccion peligro-zona" aria-labelledby="perfil-cuenta">
+        <h3 id="perfil-cuenta">Eliminar mi cuenta</h3>
+        {confirmingAccount ? (
+          <>
+            <p className="aviso aviso--error" role="alert">
+              Se borrarán tu cuenta, tus credenciales de la UPV, tu cola y tus amigos. No se puede
+              deshacer.
+            </p>
+            <div className="fila">
+              <button
+                ref={confirmAccountButton}
+                className="boton boton--peligro"
+                type="button"
+                disabled={accountBusy}
+                aria-busy={accountBusy}
+                onClick={() => void removeAccount()}
+              >
+                {accountBusy && <Spinner />}
+                Sí, eliminar mi cuenta
+              </button>
+              <button
+                className="boton boton--secundario"
+                type="button"
+                disabled={accountBusy}
+                onClick={cancelAccountRemoval}
+              >
+                Cancelar
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="nota">Borra tu cuenta y todo lo que guardamos de ti.</p>
+            <div>
+              <button
+                ref={deleteAccountButton}
+                className="boton boton--secundario"
+                type="button"
+                disabled={!profile}
+                onClick={() => setConfirmingAccount(true)}
+              >
+                Eliminar mi cuenta
+              </button>
+            </div>
+          </>
+        )}
+        <ErrorBanner message={accountError} />
+      </section>
     </>
   );
 }

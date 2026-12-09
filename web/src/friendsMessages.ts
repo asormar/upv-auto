@@ -6,6 +6,11 @@ import type { SendOutcome } from "./api/useFriends";
 
 export const CODE_LENGTH = 8;
 export const OWN_CODE_MESSAGE = "Ese es tu propio código.";
+/** Texto 16 de la maqueta: el código enviado está incompleto. */
+export const INCOMPLETE_CODE_MESSAGE = "El código tiene 8 caracteres. Revisa que no falte ninguno.";
+/** Textos 15 de la maqueta: qué se acaba de copiar al portapapeles. */
+export const COPIED_CODE_MESSAGE = "Código copiado";
+export const COPIED_SHARE_MESSAGE = "Mensaje copiado para compartir";
 
 export function messageOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);

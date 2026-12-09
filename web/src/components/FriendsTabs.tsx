@@ -1,9 +1,9 @@
-import { useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 
 export interface TabItem {
   id: string;
   label: string;
-  /** Shown as a small count on the tab when above zero. */
+  /** Shown as «· N» after the label when above zero. */
   badge?: number;
   /** What a screen reader hears for the count, after the label. */
   badgeLabel?: string;
@@ -13,9 +13,9 @@ export const tabDomId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
 export const panelDomId = (prefix: string, id: string) => `${prefix}-panel-${id}`;
 
 /**
- * A segmented control that switches panels. Arrow keys move and select (the
- * panels are already rendered, so selecting is free), and only the selected
- * tab is in the Tab order: one stop for the whole control.
+ * The dialog's tabs («Amigos · N» / «Mi perfil»). Arrow keys move and select
+ * (the panels are already rendered, so selecting is free), and only the
+ * selected tab is in the Tab order: one stop for the whole control.
  */
 export function FriendsTabs({
   tabs,
@@ -52,13 +52,11 @@ export function FriendsTabs({
 
   return (
     <div
-      className="fd-tabs"
+      className="pestanas"
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      style={{ "--n": tabs.length, "--i": selected } as CSSProperties}
     >
-      <span className="fd-tabs-thumb" aria-hidden="true" />
       {tabs.map((tab) => (
         <button
           key={tab.id}
@@ -66,7 +64,7 @@ export function FriendsTabs({
             if (node) buttons.current.set(tab.id, node);
             else buttons.current.delete(tab.id);
           }}
-          className="fd-tab"
+          className="pestana"
           type="button"
           role="tab"
           id={tabDomId(prefix, tab.id)}
@@ -78,10 +76,8 @@ export function FriendsTabs({
           {tab.label}
           {tab.badge ? (
             <>
-              <span className="fd-tab-badge num" aria-hidden="true">
-                {tab.badge}
-              </span>
-              <span className="visually-hidden">, {tab.badgeLabel ?? tab.badge}</span>
+              <span className="oculto-lector">, {tab.badgeLabel ?? tab.badge}</span>
+              <span aria-hidden="true"> · {tab.badge}</span>
             </>
           ) : null}
         </button>

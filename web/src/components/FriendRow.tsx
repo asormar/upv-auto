@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Friend } from "../api";
 import { Avatar } from "./Avatar";
 
@@ -15,24 +15,26 @@ export function FriendRow({
   friend,
   entering,
   highlighted,
-  stacked,
   children,
 }: {
   friend: Friend;
   entering: boolean;
   highlighted: boolean;
-  /** Two actions: on a narrow screen they take a line of their own. */
-  stacked?: boolean;
+  /** The actions for this relation, rendered after the person. */
   children: ReactNode;
 }) {
   const [enter] = useState(entering);
   return (
-    <li className={`fd-row${enter ? " enter" : ""}${highlighted ? " hl" : ""}${stacked ? " stacked" : ""}`}>
-      <Avatar name={friend.alias} src={friend.avatar} size={36} />
-      <span className="fd-alias" title={friend.alias}>
-        {friend.alias}
+    <li
+      className={`fila fila--persona${enter ? " persona--entrando" : ""}${highlighted ? " persona--resaltada" : ""}`}
+    >
+      <span className="persona">
+        <Avatar name={friend.alias} src={friend.avatar} size={32} />
+        <span className="persona__alias" title={friend.alias}>
+          {friend.alias}
+        </span>
       </span>
-      <span className="fd-actions">{children}</span>
+      {children}
     </li>
   );
 }
@@ -52,7 +54,7 @@ export function RequestActions({
   return (
     <>
       <button
-        className="cta sm press"
+        className="boton boton--peq"
         type="button"
         disabled={disabled}
         onClick={onAccept}
@@ -61,7 +63,7 @@ export function RequestActions({
         Aceptar
       </button>
       <button
-        className="cta sm ghost press"
+        className="boton boton--secundario boton--peq"
         type="button"
         disabled={disabled}
         onClick={onDecline}
@@ -74,24 +76,24 @@ export function RequestActions({
 }
 
 /** Withdraws a request the user sent. */
-export function CancelButton({
+export function WithdrawButton({
   alias,
   disabled,
-  onCancel,
+  onWithdraw,
 }: {
   alias: string;
   disabled: boolean;
-  onCancel: () => void;
+  onWithdraw: () => void;
 }) {
   return (
     <button
-      className="cta sm ghost press"
+      className="boton boton--secundario boton--peq"
       type="button"
       disabled={disabled}
-      onClick={onCancel}
-      aria-label={`Cancelar la solicitud a ${alias}`}
+      onClick={onWithdraw}
+      aria-label={`Retirar la solicitud a ${alias}`}
     >
-      Cancelar
+      Retirar
     </button>
   );
 }
@@ -107,31 +109,55 @@ export function RemoveButton({
   onConfirm: () => void;
 }) {
   const [asking, setAsking] = useState(false);
+  const confirmButton = useRef<HTMLButtonElement>(null);
 
   // Walking away from the question cancels it. Touch browsers may not blur a
   // tapped button, hence the timer as well.
   useEffect(() => {
     if (!asking) return;
+    // The question is now the row's action: put the focus on its answer.
+    confirmButton.current?.focus();
     const timer = window.setTimeout(() => setAsking(false), CONFIRM_MS);
     return () => window.clearTimeout(timer);
   }, [asking]);
 
+  if (!asking) {
+    return (
+      <button
+        className="boton boton--secundario boton--peq"
+        type="button"
+        disabled={disabled}
+        onClick={() => setAsking(true)}
+        aria-label={`Eliminar a ${alias}`}
+      >
+        Eliminar
+      </button>
+    );
+  }
+
   return (
     <>
-      {/* The app has no separate danger colour; the filled style, against the
-          ghost one it replaces, is what says this press is the real one. */}
       <button
-        className={`cta sm press${asking ? "" : " ghost"}`}
+        ref={confirmButton}
+        className="boton boton--peligro boton--peq"
         type="button"
         disabled={disabled}
         onBlur={() => setAsking(false)}
-        onClick={() => (asking ? onConfirm() : setAsking(true))}
-        aria-label={asking ? `Confirmar: eliminar a ${alias}` : `Eliminar a ${alias}`}
+        onClick={onConfirm}
+        aria-label={`Confirmar: eliminar a ${alias}`}
       >
-        {asking ? "Sí, eliminar" : "Eliminar"}
+        Sí, eliminar
       </button>
-      <span className="visually-hidden" role="status">
-        {asking ? `¿Seguro? Pulsa de nuevo para eliminar a ${alias}.` : ""}
+      <button
+        className="boton boton--secundario boton--peq"
+        type="button"
+        disabled={disabled}
+        onClick={() => setAsking(false)}
+      >
+        No
+      </button>
+      <span className="oculto-lector" role="status">
+        {`¿Seguro? Pulsa de nuevo para eliminar a ${alias}.`}
       </span>
     </>
   );

@@ -26,7 +26,7 @@ export function FriendsButton({
 
   return (
     <button
-      className="icon-button press"
+      className="boton-icono"
       type="button"
       onClick={onOpen}
       title="Amigos"
@@ -39,7 +39,7 @@ export function FriendsButton({
       <People />
       {incoming > 0 && (
         // Keyed by the pop count so every increase starts the animation again.
-        <span className={`icon-badge num${pops > 0 ? " pop" : ""}`} key={pops} aria-hidden="true">
+        <span className={`insignia${pops > 0 ? " pop" : ""}`} key={pops} aria-hidden="true">
           {incoming}
         </span>
       )}

@@ -1,12 +1,9 @@
-import { Alert } from "./icons";
-
-/** The one place an error shows in the friends dialog: under the control that caused it. */
+/** The one place an error shows in the friends dialog: under what caused it. */
 export function ErrorBanner({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p className="authgate-banner error" role="alert">
-      <Alert size={14} />
-      <span>{message}</span>
+    <p className="aviso aviso--error" role="alert">
+      {message}
     </p>
   );
 }

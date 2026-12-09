@@ -112,12 +112,6 @@ button { font: inherit; }
   padding: 0 var(--base-espacio-1); border-radius: var(--base-radio-total); background: var(--uso-superficie); color: var(--uso-acento);
   font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); display: grid; place-items: center; }
 
-/* Puente (T29): FriendsButton aún usa las clases viejas .icon-button/.icon-badge;
-   dentro del friso se ven como .boton-icono/.insignia. T29 lo borra al rehacer FriendsButton. */
-.friso .icon-button { width: var(--base-medida-tactil); height: var(--base-medida-tactil); background: transparent; box-shadow: none; color: var(--componente-navegacion-texto); }
-.friso .icon-button:hover { background: var(--componente-navegacion-fondo-hover); color: var(--componente-navegacion-texto); }
-.friso .icon-badge { top: var(--base-espacio-1); right: var(--base-espacio-1); background: var(--uso-superficie); color: var(--uso-acento); box-shadow: none; }
-
 /* Página: una columna en el móvil; semana a la izquierda y lateral a la derecha desde 900 px. */
 .pagina { max-width: 80rem; margin: 0 auto; padding: var(--base-espacio-6) var(--base-espacio-4) calc(var(--base-espacio-7) * 2.5);
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-espacio-6); }

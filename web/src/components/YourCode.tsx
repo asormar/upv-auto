@@ -1,16 +1,5 @@
-import { useEffect, useId, useState } from "react";
-import { groupCode } from "../friendsMessages";
-import { Check } from "./icons";
-
-const FEEDBACK_MS = 2000;
-
-type Feedback = "code" | "message" | "failed" | null;
-
-const FEEDBACK_TEXT = {
-  code: "Copiado",
-  message: "Mensaje copiado",
-  failed: "No se pudo copiar",
-} as const;
+import { useId, useState } from "react";
+import { COPIED_CODE_MESSAGE, COPIED_SHARE_MESSAGE, groupCode } from "../friendsMessages";
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -24,62 +13,67 @@ async function copyText(text: string): Promise<boolean> {
 /**
  * The user's own code, ready to hand over: copy the bare code, or copy a
  * message that also carries the link to the web, to paste into any chat.
+ * What was copied is announced at the top of the panel (maqueta, texto 15).
  */
-export function YourCode({ code, loading }: { code: string | null; loading: boolean }) {
-  const labelId = useId();
-  const [feedback, setFeedback] = useState<Feedback>(null);
-
-  useEffect(() => {
-    if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(null), FEEDBACK_MS);
-    return () => window.clearTimeout(timer);
-  }, [feedback]);
+export function YourCode({
+  code,
+  loading,
+  onNote,
+}: {
+  code: string | null;
+  loading: boolean;
+  onNote: (text: string, kind?: "exito" | "error") => void;
+}) {
+  const titleId = useId();
+  const [busy, setBusy] = useState(false);
 
   const copy = async () => {
-    if (!code) return;
-    setFeedback((await copyText(code)) ? "code" : "failed");
+    if (!code || busy) return;
+    setBusy(true);
+    const ok = await copyText(code);
+    onNote(ok ? COPIED_CODE_MESSAGE : "No se pudo copiar", ok ? undefined : "error");
+    setBusy(false);
   };
 
   const share = async () => {
-    if (!code) return;
+    if (!code || busy) return;
+    setBusy(true);
     // The grouped code is easier to read in a chat, and the add field strips
     // the space when it is pasted back.
     const message = `¿Quieres ser mi amigo? Este es mi código: ${groupCode(code)}\n${location.origin}${location.pathname}`;
-    setFeedback((await copyText(message)) ? "message" : "failed");
+    const ok = await copyText(message);
+    onNote(ok ? COPIED_SHARE_MESSAGE : "No se pudo copiar", ok ? undefined : "error");
+    setBusy(false);
   };
 
   return (
-    <div className="fd-yourcode" aria-busy={loading}>
-      <div className="fd-yourcode-head">
-        <span className="fd-yourcode-label" id={labelId}>
-          Tu código
-        </span>
-        {/* Up here, not next to the buttons, so the card never changes height. */}
-        <span className={`fd-note ${feedback === "failed" ? "bad" : "ok"}`} role="status">
-          {feedback && (
-            <>
-              {feedback !== "failed" && <Check size={13} />} {FEEDBACK_TEXT[feedback]}
-            </>
-          )}
-        </span>
-      </div>
-      {code ? (
-        <span className="fd-code" aria-labelledby={labelId}>
-          {groupCode(code)}
-        </span>
-      ) : loading ? (
-        <span className="fd-skel fd-code-skel" aria-hidden="true" />
-      ) : (
-        <span className="fd-code-missing">No disponible por ahora</span>
-      )}
-      <div className="fd-yourcode-actions">
-        <button className="cta sm ghost press" type="button" disabled={!code} onClick={() => void copy()}>
+    <section className="seccion" aria-labelledby={titleId} aria-busy={loading}>
+      <h3 id={titleId}>Tu código</h3>
+      <div className="fila amigos-codigo-fila">
+        {code ? (
+          <span className="codigo">{groupCode(code)}</span>
+        ) : loading ? (
+          <span className="amigos-codigo-esqueleto" aria-hidden="true" />
+        ) : (
+          <span className="nota">No disponible por ahora</span>
+        )}
+        <button
+          className="boton boton--secundario boton--peq"
+          type="button"
+          disabled={!code || busy}
+          onClick={() => void copy()}
+        >
           Copiar
         </button>
-        <button className="cta sm ghost press" type="button" disabled={!code} onClick={() => void share()}>
+        <button
+          className="boton boton--secundario boton--peq"
+          type="button"
+          disabled={!code || busy}
+          onClick={() => void share()}
+        >
           Compartir
         </button>
       </div>
-    </div>
+    </section>
   );
 }

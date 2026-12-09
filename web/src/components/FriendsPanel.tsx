@@ -1,32 +1,35 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Friend } from "../api";
 import type { FriendsState } from "../api/useFriends";
 import { messageOf } from "../friendsMessages";
 import { AddFriend } from "./AddFriend";
-import { CancelButton, FriendRow, RemoveButton, RequestActions } from "./FriendRow";
+import { FriendRow, RemoveButton, RequestActions, WithdrawButton } from "./FriendRow";
 import { ErrorBanner } from "./ErrorBanner";
 import { YourCode } from "./YourCode";
 
 type Section = "incoming" | "outgoing" | "friend";
+type PanelNotice = { id: number; text: string; kind: "exito" | "error" };
+
+const NOTICE_MS = 6000;
 
 function Block({
   title,
+  titleId,
   count,
-  className,
   error,
   children,
 }: {
   title: string;
+  titleId: string;
   count?: number;
-  className?: string;
   error: string | null;
   children: ReactNode;
 }) {
   return (
-    <section className={`fd-section${className ? ` ${className}` : ""}`}>
-      <h3 className="fd-heading">
+    <section className="seccion" aria-labelledby={titleId}>
+      <h3 id={titleId}>
         {title}
-        {count !== undefined && <span className="num"> · {count}</span>}
+        {count !== undefined && <span className="nota"> · {count}</span>}
       </h3>
       {children}
       <ErrorBanner message={error} />
@@ -58,6 +61,18 @@ export function FriendsPanel({
   const [pending, setPending] = useState<string | null>(null);
   const [listError, setListError] = useState<{ section: Section; message: string } | null>(null);
 
+  // Transient notices (sent, copied…) at the top of the panel, as in the maqueta.
+  const [notice, setNotice] = useState<PanelNotice | null>(null);
+  const noticeId = useRef(0);
+  const showNote = useCallback((text: string, kind: "exito" | "error" = "exito") => {
+    setNotice({ id: ++noticeId.current, text, kind });
+  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const run = async (section: Section, friend: Friend, action: () => Promise<void>) => {
     setPending(friend.id);
     setListError(null);
@@ -67,7 +82,8 @@ export function FriendsPanel({
       setListError({ section, message: messageOf(cause) });
     } finally {
       setPending(null);
-      // After React has committed the list without the row, not before.
+      // After React has committed the list without the row, not before. A row
+      // that only asked «¿Seguro?» keeps its own place, buttons included.
       window.setTimeout(() => {
         if (!document.activeElement || document.activeElement === document.body) onFocusLost();
       }, 100);
@@ -80,23 +96,27 @@ export function FriendsPanel({
   const errorFor = (section: Section) => (listError?.section === section ? listError.message : null);
   const empty = friends.length === 0;
 
-  const row = (friend: Friend, actions: ReactNode, stacked = false) => (
-    <FriendRow
-      key={friend.id}
-      friend={friend}
-      entering={settled}
-      highlighted={highlightIds.has(friend.id)}
-      stacked={stacked}
-    >
+  const row = (friend: Friend, actions: ReactNode) => (
+    <FriendRow key={friend.id} friend={friend} entering={settled} highlighted={highlightIds.has(friend.id)}>
       {actions}
     </FriendRow>
   );
 
   return (
     <>
+      {notice && (
+        <p
+          className={`aviso ${notice.kind === "error" ? "aviso--error" : "aviso--exito"}`}
+          role={notice.kind === "error" ? "alert" : "status"}
+          key={notice.id}
+        >
+          {notice.text}
+        </p>
+      )}
+
       {incoming.length > 0 && (
-        <Block title="Solicitudes" count={incoming.length} className="fd-requests" error={errorFor("incoming")}>
-          <ul className="fd-list">
+        <Block title="Solicitudes" titleId="amigos-solicitudes" count={incoming.length} error={errorFor("incoming")}>
+          <ul className="amigos-lista">
             {incoming.map((friend) =>
               row(
                 friend,
@@ -106,30 +126,30 @@ export function FriendsPanel({
                   onAccept={() => void run("incoming", friend, () => state.respond(friend.id, true))}
                   onDecline={() => void run("incoming", friend, () => state.respond(friend.id, false))}
                 />,
-                true,
               ),
             )}
           </ul>
         </Block>
       )}
 
-      <section className="fd-section">
-        <h3 className="fd-heading">Añadir amigo</h3>
+      <section className="seccion" aria-labelledby="amigos-add">
+        <h3 id="amigos-add">Añadir amigo</h3>
         {empty &&
           (loading ? (
-            <div className="fd-skel fd-intro-skel" aria-hidden="true" />
+            <div className="amigos-intro-esqueleto" aria-hidden="true" />
           ) : (
-            <p className="fd-intro">
+            <p className="nota">
               Añade a un amigo con su código y verás qué días reserva la semana que viene.
             </p>
           ))}
-        <AddFriend ownCode={profile?.friend_code ?? null} onSend={state.sendRequest} />
-        <YourCode code={profile?.friend_code ?? null} loading={loading} />
+        <AddFriend ownCode={profile?.friend_code ?? null} onSend={state.sendRequest} onNote={showNote} />
       </section>
 
+      <YourCode code={profile?.friend_code ?? null} loading={loading} onNote={showNote} />
+
       {accepted.length > 0 && (
-        <Block title="Tus amigos" error={errorFor("friend")}>
-          <ul className="fd-list">
+        <Block title="Tus amigos" titleId="amigos-tus" error={errorFor("friend")}>
+          <ul className="amigos-lista">
             {accepted.map((friend) =>
               row(
                 friend,
@@ -145,15 +165,15 @@ export function FriendsPanel({
       )}
 
       {outgoing.length > 0 && (
-        <Block title="Enviadas" error={errorFor("outgoing")}>
-          <ul className="fd-list">
+        <Block title="Enviadas" titleId="amigos-enviadas" error={errorFor("outgoing")}>
+          <ul className="amigos-lista">
             {outgoing.map((friend) =>
               row(
                 friend,
-                <CancelButton
+                <WithdrawButton
                   alias={friend.alias}
                   disabled={pending === friend.id}
-                  onCancel={() => void run("outgoing", friend, () => state.remove(friend.id))}
+                  onWithdraw={() => void run("outgoing", friend, () => state.remove(friend.id))}
                 />,
               ),
             )}
