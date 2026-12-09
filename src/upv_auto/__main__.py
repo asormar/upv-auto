@@ -26,7 +26,7 @@ from pathlib import Path
 from upv_auto.adapters.httpx_booking import HttpxActivityTableClient
 from upv_auto.adapters.httpx_cas_auth import FallbackAuthenticator, HttpxCasAuthenticator
 from upv_auto.adapters.httpx_session import HttpxSessionVerifier, LoginLandingVerifier
-from upv_auto.adapters.playwright_auth import PlaywrightCasAuthenticator
+from upv_auto.adapters.polite_transport import PoliteTransport, UpvLimiter
 from upv_auto.adapters.system_clock import SystemClock
 from upv_auto.adapters.console import ConsoleNotifier
 from upv_auto.adapters.email import EmailNotifier
@@ -62,6 +62,18 @@ def _build_notifier(config: AppConfig):
             from_name=config.email.from_name,
         )
     return ConsoleNotifier()
+
+
+def _browser_authenticator(entry_url: str):
+    """The Playwright login, imported only when the HTTP login falls back to it.
+
+    Keeping Playwright out of module import time means commands that never
+    need a browser (notably `refresh`) still start on machines where
+    Playwright is not installed at all.
+    """
+    from upv_auto.adapters.playwright_auth import PlaywrightCasAuthenticator
+
+    return PlaywrightCasAuthenticator(entry_url=entry_url)
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -254,14 +266,33 @@ def _book_all(args: argparse.Namespace) -> int:
         redacting_filter.register(credentials.username, credentials.password)
         mask_for_actions(credentials.username, credentials.password)
 
+    # One limiter for the whole batch (per-user transports, shared brake and
+    # concurrency cap), so the Saturday logins and bookings together never
+    # burst against UPV. The login is HTTP first with the browser only as a
+    # lazy fallback, exactly like the refresh; the session check stays as a
+    # cheap extra request made well before the booking window opens.
+    limiter = UpvLimiter()
+
     def authenticator_factory(user_config: AppConfig):
-        return PlaywrightCasAuthenticator(entry_url=user_config.upv.entry_url)
+        return FallbackAuthenticator(
+            HttpxCasAuthenticator(
+                entry_url=user_config.upv.entry_url,
+                transport=PoliteTransport(limiter),
+            ),
+            lambda: _browser_authenticator(user_config.upv.entry_url),
+        )
 
     def verifier_factory(user_config: AppConfig):
-        return HttpxSessionVerifier(session_check_url=user_config.upv.session_check_url)
+        return HttpxSessionVerifier(
+            session_check_url=user_config.upv.session_check_url,
+            transport=PoliteTransport(limiter),
+        )
 
     def table_client_factory(user_config: AppConfig):
-        return HttpxActivityTableClient(activity=user_config.activity)
+        return HttpxActivityTableClient(
+            activity=user_config.activity,
+            transport=PoliteTransport(limiter),
+        )
 
     def notifier_factory(user: UserRecord):
         if smtp_username and smtp_app_password:
@@ -341,22 +372,26 @@ def _refresh(args: argparse.Namespace) -> int:
     # through `finish_request`, read by the frontend's `useRefreshStatus.ts`.
     notifier = ConsoleNotifier()
 
+    limiter = UpvLimiter()
+
     with SupabaseRestUserDirectory(supabase_url, service_role_key) as directory:
-        # Same sync as `book-all`: without it the frontend falls back to an
-        # empty activity (an "Campus" header with no name) until the first
-        # Saturday batch ever runs.
-        _sync_settings(directory, config)
-        with HttpxActivityTableClient(activity=config.activity) as table_client:
+        with HttpxActivityTableClient(
+            activity=config.activity,
+            transport=PoliteTransport(limiter),
+        ) as table_client:
             # CAS login over HTTP, no browser (the workflow installs none); the
             # Playwright login is only a lazy fallback if the CAS form changes.
             authenticator = FallbackAuthenticator(
-                HttpxCasAuthenticator(entry_url=config.upv.entry_url),
-                lambda: PlaywrightCasAuthenticator(entry_url=config.upv.entry_url),
+                HttpxCasAuthenticator(
+                    entry_url=config.upv.entry_url,
+                    transport=PoliteTransport(limiter),
+                ),
+                lambda: _browser_authenticator(config.upv.entry_url),
             )
             # The CAS login already landed on the page the session check
             # would fetch again (see `LoginLandingVerifier`).
             verifier = LoginLandingVerifier()
-            return refresh_user(
+            result = refresh_user(
                 request_id,
                 config,
                 directory,
@@ -368,6 +403,13 @@ def _refresh(args: argparse.Namespace) -> int:
                 table_client,
                 on_credentials_opened=on_credentials_opened,
             )
+        # Same sync as `book-all`, but only after the refresh itself has
+        # finished the request: without it the frontend falls back to an
+        # empty activity (an "Campus" header with no name) until the first
+        # Saturday batch ever runs. Running it afterwards lets the web see
+        # the finished refresh sooner; the exit code stays `refresh_user`'s.
+        _sync_settings(directory, config)
+        return result
 
 
 def _serve(args: argparse.Namespace) -> int:
@@ -418,15 +460,30 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     notifier = _build_notifier(config)
-    authenticator = PlaywrightCasAuthenticator(entry_url=config.upv.entry_url)
-    verifier = HttpxSessionVerifier(session_check_url=config.upv.session_check_url)
+    # HTTP login first, browser only as a lazy fallback, behind the same
+    # shared limiter as the table client below.
+    limiter = UpvLimiter()
+    authenticator = FallbackAuthenticator(
+        HttpxCasAuthenticator(
+            entry_url=config.upv.entry_url,
+            transport=PoliteTransport(limiter),
+        ),
+        lambda: _browser_authenticator(config.upv.entry_url),
+    )
+    verifier = HttpxSessionVerifier(
+        session_check_url=config.upv.session_check_url,
+        transport=PoliteTransport(limiter),
+    )
     clock = SystemClock(timezone=config.timezone)
 
     if args.command == "check-login":
         ok = check_login(config.credentials, authenticator, verifier, notifier, clock)
         return 0 if ok else 1
 
-    with HttpxActivityTableClient(activity=config.activity) as table_client:
+    with HttpxActivityTableClient(
+        activity=config.activity,
+        transport=PoliteTransport(limiter),
+    ) as table_client:
         if args.command == "list-groups":
             ok = list_groups(config, authenticator, verifier, notifier, clock, table_client)
             return 0 if ok else 1

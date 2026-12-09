@@ -39,12 +39,19 @@ def build_client(
 class HttpxSessionVerifier:
     """Checks that a session is still authenticated by hitting a known UPV page."""
 
-    def __init__(self, session_check_url: str, *, cas_host: str = "cas.upv.es") -> None:
+    def __init__(
+        self,
+        session_check_url: str,
+        *,
+        cas_host: str = "cas.upv.es",
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
         self._session_check_url = session_check_url
         self._cas_host = cas_host
+        self._transport = transport
 
     def is_valid(self, session: Session) -> bool:
-        with build_client(session) as client:
+        with build_client(session, transport=self._transport) as client:
             try:
                 response = client.get(self._session_check_url)
             except httpx.HTTPError:
