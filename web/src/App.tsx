@@ -6,6 +6,7 @@ import {
   getSchedule,
   putBookings,
   signOut,
+  takeFirstLoad,
   type Booking,
   type Config,
   type Schedule,
@@ -77,7 +78,13 @@ export default function App() {
     const ticket = ++latestLoad.current;
     setError(null);
     try {
-      const [nextConfig, nextSchedule] = await Promise.all([getConfig(), getSchedule(refresh)]);
+      // The boot prefetch (main.tsx) is used once, for the first plain load;
+      // if it failed (e.g. a token being refreshed), read again.
+      const prefetched = refresh ? null : takeFirstLoad();
+      const read = () => Promise.all([getConfig(), getSchedule(refresh)]);
+      const [nextConfig, nextSchedule] = prefetched
+        ? await prefetched.catch(read)
+        : await read();
       if (ticket !== latestLoad.current) return null;
       setConfig(nextConfig);
       setSchedule(nextSchedule);

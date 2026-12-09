@@ -1,5 +1,7 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
+import { BACKEND, prefetchFirstLoad } from "./api";
+import { hasStoredSession } from "./api/sessionHint";
 import { AuthGate } from "./components/AuthGate";
 // Tokens first: every other stylesheet reads their variables.
 import "./styles/tokens.css";
@@ -19,7 +21,16 @@ import "./styles/amigos.css";
 // post-login app (schedule, queue, friends). App is fetched only once the
 // gate renders its children; the null fallback keeps AuthGate's own
 // "Cargando…" as the last thing seen, so nothing shifts.
-const App = lazy(() => import("./App"));
+//
+// With a stored session the app is almost certainly next, so its chunk and
+// its first read start now, in parallel with the gate's session checks,
+// instead of one after the other (measured: see PLAN.md, T32).
+const loadApp = () => import("./App");
+if (BACKEND === "local" || hasStoredSession()) {
+  void loadApp();
+  prefetchFirstLoad();
+}
+const App = lazy(loadApp);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

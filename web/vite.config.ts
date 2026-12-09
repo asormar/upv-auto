@@ -26,6 +26,20 @@ export default defineConfig({
   // `VITE_BASE_PATH`, so this stays `/` there and the `/api` proxy below is
   // unaffected.
   base: process.env.VITE_BASE_PATH ?? "/",
+  // Preact (via preact/compat) stands in for React: same components and
+  // hooks, 8 KB of runtime instead of 45 KB gzipped. On a slow phone the
+  // week showed 26 % sooner and the sign-in form 0.2 s sooner (PLAN.md,
+  // T32). The code and its types keep importing "react"; only the bundle
+  // changes.
+  resolve: {
+    alias: [
+      { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
+      { find: /^react-dom$/, replacement: "preact/compat" },
+      { find: /^react\/jsx-runtime$/, replacement: "preact/jsx-runtime" },
+      { find: /^react\/jsx-dev-runtime$/, replacement: "preact/jsx-dev-runtime" },
+      { find: /^react$/, replacement: "preact/compat" },
+    ],
+  },
   plugins: [react(), supabasePreconnect()],
   server: {
     // The Python adapter serves the API; `python -m upv_auto serve` runs it.
@@ -39,12 +53,12 @@ export default defineConfig({
     modulePreload: true,
     rollupOptions: {
       output: {
-        // React and Supabase change far less often than app code: giving
+        // Preact (aliased as React) and Supabase change far less often than app code: giving
         // them stable chunk names keeps their hashed URLs (and browser
         // cache entries) alive across app-only deploys. First-load bytes
         // are unchanged — verified by measuring with and without this.
         manualChunks(id) {
-          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/")) {
+          if (id.includes("node_modules/preact/") || id.includes("node_modules/react-dom") || id.includes("node_modules/react/")) {
             return "vendor-react";
           }
           if (id.includes("node_modules/@supabase/")) {

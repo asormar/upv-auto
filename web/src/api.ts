@@ -89,6 +89,32 @@ export const getConfig = async (): Promise<import("./api/types").Config> =>
 export const getSchedule = async (refresh = false): Promise<import("./api/types").Schedule> =>
   (await backend()).getSchedule(refresh);
 
+/**
+ * The main screen's first read (config + schedule), started at boot when a
+ * session is stored, so it runs while the auth gate checks the session and
+ * the App chunk downloads instead of after both. `App` takes it once; any
+ * later load goes to the server as usual. A failure here is not reported:
+ * `takeFirstLoad` callers fall back to a fresh read. It is only good for a
+ * few seconds: if the app mounts later (the gate asked for credentials, or
+ * someone else signed in), it reads afresh.
+ */
+type FirstLoad = Promise<[import("./api/types").Config, import("./api/types").Schedule]>;
+const FIRST_LOAD_TTL_MS = 10_000;
+let firstLoad: { promise: FirstLoad; at: number } | null = null;
+
+export function prefetchFirstLoad(): void {
+  if (firstLoad) return;
+  const promise: FirstLoad = Promise.all([getConfig(), getSchedule()]);
+  promise.catch(() => {});
+  firstLoad = { promise, at: Date.now() };
+}
+
+export function takeFirstLoad(): FirstLoad | null {
+  const pending = firstLoad;
+  firstLoad = null;
+  return pending && Date.now() - pending.at < FIRST_LOAD_TTL_MS ? pending.promise : null;
+}
+
 export const putBookings = async (bookings: Booking[]): Promise<{ bookings: Booking[] }> =>
   (await backend()).putBookings(bookings);
 
