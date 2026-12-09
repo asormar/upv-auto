@@ -87,14 +87,6 @@
         "hex": "#2A7447",
         "token": "var(--uso-plazas)"
       },
-      "uso.lleno-fondo": {
-        "hex": "#EFE8E0",
-        "token": "var(--uso-lleno-fondo)"
-      },
-      "uso.lleno-texto": {
-        "hex": "#55493E",
-        "token": "var(--uso-lleno-texto)"
-      },
       "uso.error-fondo": {
         "hex": "#FDE8EB",
         "token": "var(--uso-error-fondo)"
@@ -146,14 +138,6 @@
       "uso.plazas (oscuro)": {
         "hex": "#86D0A0",
         "token": "var(--uso-plazas)"
-      },
-      "uso.lleno-fondo (oscuro)": {
-        "hex": "#2B241E",
-        "token": "var(--uso-lleno-fondo)"
-      },
-      "uso.lleno-texto (oscuro)": {
-        "hex": "#E2D7CA",
-        "token": "var(--uso-lleno-texto)"
       },
       "uso.exito-fondo (oscuro)": {
         "hex": "#0E2A19",

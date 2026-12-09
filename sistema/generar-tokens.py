@@ -30,8 +30,6 @@ base = {
     "rojo": ramp({"100": "#fde8eb", "200": "#f9c4cc", "300": "#ff8fa0", "700": "#c8102e", "800": "#a20c25", "900": "#7a091c", "950": "#3d0610"}),
     # Verde hoja: hay plazas.
     "hoja": ramp({"100": "#e3f2e8", "300": "#86d0a0", "700": "#2a7447", "950": "#0e2a19"}),
-    # Barro sin esmaltar: lleno, cerrado, festivo.
-    "barro": ramp({"100": "#efe8e0", "200": "#e2d7ca", "600": "#6b5d50", "700": "#55493e", "900": "#2b241e"}),
     "tinta": ramp({"900": "#111111"}),
   },
   "fuente": {"$type": "fontFamily",
@@ -56,7 +54,7 @@ base = {
   "sombra": {"$type": "shadow", "baja": shadow(0.10, 1, 3), "baja-oscura": shadow(0.5, 1, 3), "media": shadow(0.14, 8, 24), "media-oscura": shadow(0.55, 8, 24)},
 }
 
-E, R, H, B = "base.color.esmalte", "base.color.rojo", "base.color.hoja", "base.color.barro"
+E, R, H = "base.color.esmalte", "base.color.rojo", "base.color.hoja"
 uso = {
   "$description": "Semánticos. Única capa que cambia en modo oscuro.",
   "$type": "color",
@@ -79,8 +77,9 @@ uso = {
   "plazas": ref(f"{H}.700", f"{H}.300"),
   # Gris de junta (parada 2, opción E): «pocas plazas» y avisos sin color propio.
   "pocas": ref(f"{E}.600", f"{E}.300"),
-  "lleno-fondo": ref(f"{B}.100", f"{B}.900"),
-  "lleno-texto": ref(f"{B}.700", f"{B}.200"),
+  # Gris medio con texto blanco (parada 2, opción E de «lleno»): lleno, cerrado y festivo.
+  "lleno-fondo": ref(f"{E}.500", f"{E}.700"),
+  "lleno-texto": ref(f"{E}.0", f"{E}.100"),
   "error": ref(f"{R}.800", f"{R}.300"),
   "error-fondo": ref(f"{R}.100", f"{R}.950"),
   "exito": ref(f"{H}.700", f"{H}.300"),

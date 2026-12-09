@@ -30,5 +30,5 @@
 
 /* Lleno esta semana pero reservable para la siguiente: se puede pulsar. */
 .azulejo--encolable { cursor: pointer; }
-.azulejo--encolable:hover { border-color: var(--uso-borde-control); }
+.azulejo--encolable:hover { border-color: var(--uso-texto); }
 .azulejo--encolable.azulejo--bloqueado { cursor: not-allowed; }

@@ -14,7 +14,7 @@ Con el sistema aprobado manda sobre cualquier skill de diseño. Los textos, esta
 Ningún hex suelto en el CSS ni en estilos en línea. **AUTO-COLOR** · media.
 
 ### DS-COLOR-02 · Las cuatro tintas de estado no se reutilizan
-Rojo = en tu cola o acción; verde hoja = plazas; gris de junta = pocas plazas y avisos; barro = lleno/cerrado/festivo. Ningún adorno usa esas tintas. **Manual** · alta.
+Rojo = en tu cola o acción; verde hoja = plazas; gris de junta = pocas plazas y avisos; gris medio con texto blanco = lleno/cerrado/festivo. Ningún adorno usa esas tintas. **Manual** · alta.
 
 ### DS-COLOR-03 · El estado nunca va solo en color
 Cada azulejo y aviso lleva su palabra o cifra. **Manual** · alta.
@@ -52,7 +52,7 @@ Una sola frase para cada idea (cola vacía, límite, sesión caducada); ningún 
 ## 3. Piezas
 
 ### DS-AZULEJO-01 · La hora es un azulejo
-Botón con la hora en `t3` y el estado en `nota`. Estados: libre, pocas, lleno (barro; se puede añadir igualmente, porque la tabla es la de esta semana y la cola reserva la siguiente), en tu cola (rojo, número de orden en la esquina), inscrito esta semana, festivo, guardando. **Manual** · alta.
+Botón con la hora en `t3` y el estado en `nota`. Estados: libre, pocas, lleno (gris medio; se puede añadir igualmente, porque la tabla es la de esta semana y la cola reserva la siguiente), en tu cola (rojo, número de orden en la esquina), inscrito esta semana, festivo, guardando. **Manual** · alta.
 
 ### DS-AZULEJO-02 · El número de orden es el de la cola
 El círculo de la esquina muestra la posición en la cola, no otra cosa. **Manual** · media.
@@ -73,6 +73,7 @@ Fondo `--componente-navegacion-fondo` a todo el ancho y borde inferior recto, si
 - 2026-12-09 · Sobre el friso rojo la cabeza roja del logo no se ve: en el friso el logo va en blanco entero. Alternativa: logo de color sobre una pastilla blanca. Pendiente de ver en la maqueta (parada 2).
 
 ## 5. Decisiones tomadas
+- 2026-12-09 · «Lleno» y festivo pasan del barro beige a gris medio con texto blanco (opción E, decisiones/variantes-lleno.html).
 - 2026-12-09 · El amarillo (azafrán) de avisos y «pocas plazas» pasa a gris de junta (opción E, decisiones/variantes-amarillo.html).
 - 2026-12-09 · Lleno sigue siendo reservable (corrección de la maqueta, que lo dejaba desactivado): la tabla de la UPV es la semana en curso y la cola reserva la siguiente; así funcionaba la web anterior.
 - 2026-12-09 · Parada 2: cabecera recta sin cenefa (opción C); el límite se queda como seis azulejos en fila (original), tras ver 18 alternativas.
