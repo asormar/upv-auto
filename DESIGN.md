@@ -244,7 +244,7 @@ Estrategia comprometida en el marco: la cabecera es un friso rojo a todo el anch
 Los textos de estado nunca dependen solo del color: el azulejo lleva su palabra («Lleno», «3 plazas», «En tu cola»).
 
 ## Tipografía
-Familjen Grotesk para títulos (t1 y t2) y Atkinson Hyperlegible Next para todo lo demás: legible a tamaño pequeño en el móvil, cifras tabulares en horas y cuentas. Cinco tallas (34, 22, 17, 15 y 13 px) y nada entre medias.
+Familjen Grotesk para títulos (t1 y t2) y Atkinson Hyperlegible Next para todo lo demás: legible a tamaño pequeño en el móvil, cifras tabulares en horas y cuentas. Cinco tallas (34, 22, 17, 15 y 13 px) y nada entre medias. La monoespaciada del sistema solo se usa para fragmentos de código o comandos.
 
 ## Forma
 Azulejo de 6 px de radio para las horas, 10 px para controles y avisos, 16 px para tarjetas, píldora para botones. Una sola elevación por capa: las tarjetas llevan borde fino; solo los diálogos llevan sombra.

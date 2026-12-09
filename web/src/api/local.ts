@@ -3,6 +3,7 @@
 // Supabase configured (`VITE_BACKEND=local`, see design.md's "Front backend"
 // decision).
 
+import { failWith, LOCAL_SERVER_FAILED_MESSAGE } from "./mensajes";
 import type { Backend, Booking, Config, RefreshTrigger, Schedule } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -15,7 +16,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       .json()
       .then((body) => body.detail as string)
       .catch(() => null);
-    throw new Error(detail ?? `Error ${response.status} al hablar con el servidor`);
+    // The local server's `detail` (and the bare HTTP status) used to reach
+    // the screen verbatim, in whatever language the server answered. Now
+    // both are logged for debugging and the user sees one Spanish sentence.
+    failWith(LOCAL_SERVER_FAILED_MESSAGE, { status: response.status, detail });
   }
   return (await response.json()) as T;
 }

@@ -4,6 +4,27 @@
 // `supabase/migrations/0001_multi_user.sql`.
 
 import { createClient, type SupabaseClient, type Session } from "@supabase/supabase-js";
+import {
+  ACCOUNT_DELETE_FAILED_MESSAGE,
+  ALIAS_SAVE_FAILED_MESSAGE,
+  AVATAR_REMOVE_FAILED_MESSAGE,
+  AVATAR_SAVE_FAILED_MESSAGE,
+  CONFIG_LOAD_FAILED_MESSAGE,
+  CREDENTIALS_LOAD_FAILED_MESSAGE,
+  CREDENTIALS_SAVE_FAILED_MESSAGE,
+  OPERATION_FAILED_MESSAGE,
+  PROFILE_LOAD_FAILED_MESSAGE,
+  QUEUE_SAVE_FAILED_MESSAGE,
+  REFRESH_CLAIM_FAILED_MESSAGE,
+  REFRESH_DISPATCH_FAILED_MESSAGE,
+  REFRESH_FAILED_MESSAGE,
+  REFRESH_INVALID_TRIGGER_MESSAGE,
+  REFRESH_RATE_LIMITED_MESSAGE,
+  REFRESH_UNAVAILABLE_MESSAGE,
+  SCHEDULE_LOAD_FAILED_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+  failWith,
+} from "./mensajes";
 import { buildDays, countEnrolledNow } from "../scheduleView";
 import type {
   Backend,
@@ -51,7 +72,12 @@ function translateAuthError(message: string): string {
     "Password should be at least 6 characters": "La contraseña debe tener al menos 6 caracteres.",
     "Unable to validate email address: invalid format": "El correo no tiene un formato válido.",
   };
-  return known[message] ?? `No se pudo completar la operación: ${message}`;
+  const translated = known[message];
+  if (translated) return translated;
+  // Unknown Supabase auth wording (incl. transport failures such as
+  // "Failed to fetch"): log the original, never show it (D6).
+  console.error(message);
+  return OPERATION_FAILED_MESSAGE;
 }
 
 export async function signUp(email: string, password: string): Promise<void> {
@@ -86,7 +112,7 @@ export async function hasCredentials(): Promise<boolean> {
     .from("upv_credentials")
     .select("user_id")
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) failWith(CREDENTIALS_LOAD_FAILED_MESSAGE, error);
   return data !== null;
 }
 
@@ -105,7 +131,7 @@ async function currentUserId(): Promise<string> {
   const {
     data: { session },
   } = await supabase().auth.getSession();
-  if (!session) throw new Error("Sesión no iniciada.");
+  if (!session) throw new Error(SESSION_EXPIRED_MESSAGE);
   return session.user.id;
 }
 
@@ -118,12 +144,12 @@ export async function saveCredentials(username: string, password: string): Promi
   const { error } = await supabase()
     .from("upv_credentials")
     .upsert({ user_id: userId, sealed, key_id });
-  if (error) throw new Error(error.message);
+  if (error) failWith(CREDENTIALS_SAVE_FAILED_MESSAGE, error);
 }
 
 export async function deleteAccount(): Promise<void> {
   const { error } = await supabase().functions.invoke("delete-account", { method: "POST" });
-  if (error) throw new Error(error.message);
+  if (error) failWith(ACCOUNT_DELETE_FAILED_MESSAGE, error);
   await supabase().auth.signOut();
 }
 
@@ -132,12 +158,15 @@ export async function deleteAccount(): Promise<void> {
 // the user in Spanish). `readErrorCode` reads that body from the SDK's
 // error context; unrecognized codes fall back to a generic message.
 const KNOWN_REFRESH_ERRORS: Record<string, string> = {
-  rate_limited: "Has alcanzado el límite de actualizaciones manuales. Inténtalo de nuevo más tarde.",
-  unauthorized: "Tu sesión ha caducado. Vuelve a iniciar sesión.",
-  dispatch_failed: "No se pudo iniciar la actualización. Inténtalo de nuevo en unos minutos.",
-  dispatch_not_configured: "La actualización no está disponible ahora mismo.",
-  claim_failed: "No se pudo procesar la solicitud de actualización.",
-  invalid_trigger: "No se pudo procesar la solicitud de actualización.",
+  rate_limited: REFRESH_RATE_LIMITED_MESSAGE,
+  unauthorized: SESSION_EXPIRED_MESSAGE,
+  dispatch_failed: REFRESH_DISPATCH_FAILED_MESSAGE,
+  dispatch_not_configured: REFRESH_UNAVAILABLE_MESSAGE,
+  // claim_failed (server could not claim the request) and invalid_trigger
+  // (the request itself was not understood) used to share one sentence;
+  // they are different situations, so they now say different things.
+  claim_failed: REFRESH_CLAIM_FAILED_MESSAGE,
+  invalid_trigger: REFRESH_INVALID_TRIGGER_MESSAGE,
 };
 
 async function readErrorCode(error: unknown): Promise<string | null> {
@@ -155,8 +184,10 @@ export async function requestRefresh(trigger: RefreshTrigger): Promise<{ dispatc
   const { data, error } = await supabase().functions.invoke("refresh", { body: { trigger } });
   if (error) {
     const code = await readErrorCode(error);
-    const message = (code && KNOWN_REFRESH_ERRORS[code]) ?? `No se pudo actualizar el horario: ${error.message}`;
-    throw new Error(message);
+    const message = (code && KNOWN_REFRESH_ERRORS[code]) ?? REFRESH_FAILED_MESSAGE;
+    // Unrecognized code / transport failure: log the original SDK error,
+    // show only the Spanish sentence (D6, text 21 "refresco desconocido").
+    failWith(message, error);
   }
   // A throttled sign-in answers 200 with `dispatched: false`; anything else
   // that reached here did dispatch a run.
@@ -211,7 +242,7 @@ export async function getLatestRefreshRequest(): Promise<RefreshRequestRow | nul
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle<RefreshRequestRow>();
-  if (error) throw new Error(error.message);
+  if (error) failWith(REFRESH_FAILED_MESSAGE, error);
   return data;
 }
 
@@ -255,8 +286,8 @@ async function fetchConfig(): Promise<Config> {
       supabase().from("app_settings").select("settings").eq("id", 1).maybeSingle<AppSettingsRow>(),
       supabase().from("booking_queue").select("bookings").maybeSingle<{ bookings: Booking[] }>(),
     ]);
-  if (settingsError) throw new Error(settingsError.message);
-  if (queueError) throw new Error(queueError.message);
+  if (settingsError) failWith(CONFIG_LOAD_FAILED_MESSAGE, settingsError);
+  if (queueError) failWith(CONFIG_LOAD_FAILED_MESSAGE, queueError);
 
   const settings = settingsRow?.settings ?? {};
   return {
@@ -283,7 +314,10 @@ function translateQueueError(message: string, maxPerActivity: number): string {
   if (message.includes("Invalid group_code") || message.includes("Invalid alternative")) {
     return "Uno de los códigos de grupo no es válido.";
   }
-  return `No se pudo guardar la cola: ${message}`;
+  // Unknown queue failure (text 20): log the Postgres wording, show only
+  // the fixed Spanish sentence.
+  console.error(message);
+  return QUEUE_SAVE_FAILED_MESSAGE;
 }
 
 export async function putBookings(bookings: Booking[]): Promise<{ bookings: Booking[] }> {
@@ -318,7 +352,7 @@ export async function getSchedule(_refresh = false): Promise<Schedule> {
       .maybeSingle<{ groups: RawGroups; fetched_at: string | null }>(),
     getConfig(),
   ]);
-  if (scheduleError) throw new Error(scheduleError.message);
+  if (scheduleError) failWith(SCHEDULE_LOAD_FAILED_MESSAGE, scheduleError);
 
   const groups = scheduleRow?.groups ?? {};
   return {
@@ -349,12 +383,16 @@ const FRIEND_ERRORS: Record<string, string> = {
   friend_rate_limited: "Has enviado demasiadas solicitudes seguidas. Inténtalo de nuevo dentro de un rato.",
   request_cooldown: "No puedes volver a enviar esta solicitud todavía. Inténtalo de nuevo más tarde.",
   request_not_found: "Esa solicitud ya no existe.",
-  not_signed_in: "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+  not_signed_in: SESSION_EXPIRED_MESSAGE,
 };
 
 function translateFriendError(message: string): string {
   const code = Object.keys(FRIEND_ERRORS).find((known) => message.includes(known));
-  return code ? FRIEND_ERRORS[code] : `No se pudo completar la operación: ${message}`;
+  if (code) return FRIEND_ERRORS[code];
+  // Unknown friends failure: log the original, show the generic Spanish
+  // sentence (same fallback as auth, defined once in mensajes.ts).
+  console.error(message);
+  return OPERATION_FAILED_MESSAGE;
 }
 
 export async function getProfile(): Promise<Profile> {
@@ -362,7 +400,7 @@ export async function getProfile(): Promise<Profile> {
     .from("profiles")
     .select("friend_code, alias, avatar")
     .single<Profile>();
-  if (error) throw new Error(error.message);
+  if (error) failWith(PROFILE_LOAD_FAILED_MESSAGE, error);
   return data;
 }
 
@@ -377,11 +415,15 @@ async function updateOwnProfile(patch: { alias: string } | { avatar: string | nu
     .single<Profile>();
   if (error) {
     // The column's check (0005_profile_avatar.sql) is the last line of
-    // defence; the browser already shrinks the photo well below it.
+    // defence; the browser already shrinks the photo well below it. This
+    // specific Spanish sentence is kept: it names the actual problem.
     if (error.message.includes("profiles_avatar_check")) {
-      throw new Error("No se pudo guardar la foto: es demasiado grande o no es una imagen válida.");
+      failWith("No se pudo guardar la foto: es demasiado grande o no es una imagen válida.", error);
     }
-    throw new Error(error.message);
+    // Any other profile-write failure: say which field (photo vs alias, or
+    // removing the photo) and log the original, never show it (D6).
+    if ("alias" in patch) failWith(ALIAS_SAVE_FAILED_MESSAGE, error);
+    failWith(patch.avatar === null ? AVATAR_REMOVE_FAILED_MESSAGE : AVATAR_SAVE_FAILED_MESSAGE, error);
   }
   return data;
 }

@@ -39,6 +39,7 @@
   --base-color-tinta-900: #111111;
   --base-fuente-texto: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --base-fuente-titulos: "Familjen Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --base-fuente-codigo: ui-monospace, "Cascadia Mono", "SFMono-Regular", "Consolas", monospace;
   --base-peso-normal: 400;
   --base-peso-medio: 500;
   --base-peso-fuerte: 700;

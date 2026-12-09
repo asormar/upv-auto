@@ -2,6 +2,8 @@
 // `profiles.avatar`. Everything happens in the browser: the file never leaves
 // the device, only the 128px square does.
 
+import { IMAGE_UNREADABLE_MESSAGE } from "./api/mensajes";
+
 /** What the data URL is squeezed under. The column's own check allows 30000. */
 export const AVATAR_MAX_CHARS = 20000;
 
@@ -31,9 +33,11 @@ async function decode(file: File): Promise<Decoded> {
   try {
     image.src = url;
     await image.decode();
-  } catch {
+  } catch (cause) {
     URL.revokeObjectURL(url);
-    throw new Error("No se pudo leer esa imagen.");
+    // Log the browser's reason; show only the shared Spanish sentence.
+    console.error(cause);
+    throw new Error(IMAGE_UNREADABLE_MESSAGE);
   }
   return {
     source: image,
@@ -56,7 +60,7 @@ export async function fileToAvatar(file: File): Promise<string> {
 
   const image = await decode(file);
   try {
-    if (image.width === 0 || image.height === 0) throw new Error("No se pudo leer esa imagen.");
+    if (image.width === 0 || image.height === 0) throw new Error(IMAGE_UNREADABLE_MESSAGE);
     const canvas = document.createElement("canvas");
     canvas.width = SIZE;
     canvas.height = SIZE;

@@ -265,6 +265,8 @@ export default function App() {
 
   // Why the table may be stale or the last action failed, in the head's words.
   const failure = error ?? refreshStatus.message;
+  // The manual-refresh rate limit is a notice (the table is still valid), not a failure.
+  const failureIsInfo = !error && refreshStatus.messageKind === "info";
   const tableRead = schedule ? tableReadLabel(schedule.fetched_at, now, timeZone) : null;
   const nextRunDate = nextRunMs === null ? null : new Date(nextRunMs);
 
@@ -368,7 +370,10 @@ export default function App() {
               Actualizando la tabla de la UPV…
             </span>
           ) : failure ? (
-            <p className="aviso aviso--error" role="alert">
+            <p
+              className={failureIsInfo ? "aviso aviso--atencion" : "aviso aviso--error"}
+              role={failureIsInfo ? "status" : "alert"}
+            >
               {failure}
             </p>
           ) : (

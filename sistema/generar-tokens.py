@@ -39,6 +39,8 @@ base = {
   "fuente": {"$type": "fontFamily",
     "texto": {"$value": ["Atkinson Hyperlegible Next", "system-ui", "-apple-system", "Segoe UI", "sans-serif"]},
     "titulos": {"$value": ["Familjen Grotesk", "system-ui", "-apple-system", "Segoe UI", "sans-serif"]},
+    # Solo para fragmentos de código o comandos (p. ej. «--demo» en el aviso de datos de ejemplo).
+    "codigo": {"$value": ["ui-monospace", "Cascadia Mono", "SFMono-Regular", "Consolas", "monospace"]},
   },
   "peso": {"$type": "fontWeight", "normal": {"$value": 400}, "medio": {"$value": 500}, "fuerte": {"$value": 700}},
   # Cinco tallas y nada entre medias (raise de la parada 1).

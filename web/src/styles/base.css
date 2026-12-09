@@ -124,7 +124,7 @@ button { font: inherit; }
 .pagina > * { min-width: 0; }
 .pagina__semana { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-espacio-4); align-content: start; }
 .pagina__aviso { display: flex; align-items: center; gap: var(--base-espacio-3); }
-.pagina__aviso code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.pagina__aviso code { font-family: var(--base-fuente-codigo); }
 
 .cabeza { display: grid; gap: var(--base-espacio-2); }
 .cabeza p { margin: 0; color: var(--uso-texto-suave); }

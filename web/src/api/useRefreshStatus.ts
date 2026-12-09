@@ -16,6 +16,17 @@ import {
   subscribeToRefreshRequests,
   type RefreshRequestRow,
 } from "../api";
+import {
+  REFRESH_DISPATCH_FAILED_MESSAGE,
+  REFRESH_FAILED_MESSAGE,
+  REFRESH_RATE_LIMITED_MESSAGE,
+} from "./mensajes";
+
+/** Whether `message` is an informative notice (`info`: the manual-refresh
+ * rate limit — the schedule is fine, just not re-read yet) or a failure
+ * (`error`). `App.tsx` can style/icon them differently; `null` when there
+ * is no message. */
+export type RefreshMessageKind = "info" | "error";
 
 export interface RefreshStatus {
   /** True while a refresh is pending for the current user; drives the
@@ -23,6 +34,12 @@ export interface RefreshStatus {
   pending: boolean;
   /** Spanish message for the last rate-limit/throttle rejection or failure, if any. */
   message: string | null;
+  /** Kind of `message`: "info" for the manual-refresh rate-limit notice,
+   * "error" for a failed refresh, null when `message` is null. Kept beside
+   * `message` (which stays a plain string) so existing `App.tsx` keeps
+   * compiling unchanged; App should use this to render the rate-limit
+   * notice without the alert styling/icon reserved for errors. */
+  messageKind: RefreshMessageKind | null;
   /** The manual "Actualizar tabla" button: rate-limited server-side (schedule-refresh
    * spec's "Manual Refresh Rate Limiting"). */
   triggerManualRefresh: () => Promise<void>;
@@ -43,7 +60,7 @@ const DONE_ERRORS: Record<string, string> = {
   fetch_failed: "No se pudo obtener tu horario de la UPV. Se volverá a intentar más tarde.",
   error: "Ha ocurrido un error inesperado al actualizar tu horario.",
   expired: "La solicitud de actualización caducó. Pulsa Actualizar de nuevo.",
-  dispatch_failed: "No se pudo iniciar la actualización. Inténtalo de nuevo en unos minutos.",
+  dispatch_failed: REFRESH_DISPATCH_FAILED_MESSAGE,
 };
 
 /**
@@ -53,6 +70,7 @@ const DONE_ERRORS: Record<string, string> = {
 export function useRefreshStatus(onRefreshed: () => void): RefreshStatus {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageKind, setMessageKind] = useState<RefreshMessageKind | null>(null);
   const onRefreshedRef = useRef(onRefreshed);
   onRefreshedRef.current = onRefreshed;
   const signInFiredRef = useRef(false);
@@ -64,10 +82,13 @@ export function useRefreshStatus(onRefreshed: () => void): RefreshStatus {
     }
     setPending(false);
     if (row.status === "failed") {
-      setMessage(DONE_ERRORS[row.error_code ?? ""] ?? "No se pudo actualizar tu horario.");
+      // A finished refresh that failed is always an error, never info.
+      setMessage(DONE_ERRORS[row.error_code ?? ""] ?? REFRESH_FAILED_MESSAGE);
+      setMessageKind("error");
       return;
     }
     setMessage(null);
+    setMessageKind(null);
     onRefreshedRef.current();
   }, []);
 
@@ -92,6 +113,8 @@ export function useRefreshStatus(onRefreshed: () => void): RefreshStatus {
       if (!session) {
         signInFiredRef.current = false;
         setPending(false);
+        setMessage(null);
+        setMessageKind(null);
         return;
       }
 
@@ -143,6 +166,7 @@ export function useRefreshStatus(onRefreshed: () => void): RefreshStatus {
 
   const trigger = useCallback(async (kind: "manual" | "credentials") => {
     setMessage(null);
+    setMessageKind(null);
     // Feedback belongs to the click, not to the round trip: invoking the
     // Edge Function (which calls GitHub) takes a noticeable moment, and a
     // button that does nothing meanwhile reads as broken.
@@ -151,12 +175,25 @@ export function useRefreshStatus(onRefreshed: () => void): RefreshStatus {
       await requestRefresh(kind);
     } catch (cause) {
       setPending(false);
-      setMessage(cause instanceof Error ? cause.message : String(cause));
+      // `requestRefresh` only throws already-translated Spanish Errors
+      // (api/supabase.ts + mensajes.ts); anything else is unexpected, so
+      // log it and show the generic refresh sentence instead of String(it).
+      let text = REFRESH_FAILED_MESSAGE;
+      if (cause instanceof Error) {
+        text = cause.message;
+      } else {
+        console.error(cause);
+      }
+      setMessage(text);
+      // The rate-limit rejection is informative (schedule still valid),
+      // every other rejection is an error. Compared against the shared
+      // constant api/supabase.ts throws, so the two cannot drift apart.
+      setMessageKind(text === REFRESH_RATE_LIMITED_MESSAGE ? "info" : "error");
     }
   }, []);
 
   const triggerManualRefresh = useCallback(() => trigger("manual"), [trigger]);
   const triggerCredentialsRefresh = useCallback(() => trigger("credentials"), [trigger]);
 
-  return { pending, message, triggerManualRefresh, triggerCredentialsRefresh };
+  return { pending, message, messageKind, triggerManualRefresh, triggerCredentialsRefresh };
 }
