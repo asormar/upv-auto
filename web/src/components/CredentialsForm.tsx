@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { saveCredentials } from "../api";
-import { Alert, Eye, EyeOff, Refresh, Shield } from "./icons";
+import { Eye, EyeOff } from "./icons";
 
 /** Turns a thrown error into human Spanish. `saveCredentials` (api/supabase.ts)
  * already translates known Postgres/auth error shapes; this only catches the
@@ -26,7 +26,8 @@ function describeSaveError(cause: unknown): string {
 /** Collects UPV credentials once per account and seals them in the browser
  * before they ever leave it (credential-custody spec's "Browser-Side
  * Sealing"). Shown by `AuthGate` right after sign-in/sign-up, before the
- * queue is usable. */
+ * queue is usable; reopened from `CredentialsDialog`, where the dialog owns
+ * the heading and this form only adds the help note and the fields. */
 export function CredentialsForm({
   onSaved,
   onCancel,
@@ -43,7 +44,7 @@ export function CredentialsForm({
   submitLabel?: string;
   /** "h2" when the form sits inside a dialog that already sits under the page's h1. */
   headingLevel?: "h1" | "h2";
-  /** For the dialog's `aria-labelledby`. */
+  /** For the dialog's `aria-labelledby` when the heading is rendered here. */
   headingId?: string;
 }) {
   const [username, setUsername] = useState("");
@@ -51,6 +52,13 @@ export function CredentialsForm({
   const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const usernameId = useId();
+  const passwordId = useId();
+
+  const inDialog = onCancel !== undefined;
+  const help = inDialog
+    ? "Se sellan en tu navegador antes de enviarse. Al guardarlas, volvemos a leer tu tabla de la UPV."
+    : "Las usamos para reservar por ti el sábado. Se sellan en tu navegador antes de enviarse: solo el proceso del sábado puede abrirlas.";
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -71,75 +79,80 @@ export function CredentialsForm({
   };
 
   return (
-    <form className="authgate-form" onSubmit={submit}>
-      <Heading className="authgate-title" id={headingId}>
-        {title}
-      </Heading>
-      <p className="authgate-hint authgate-hint-seal">
-        <Shield size={14} />
-        Se sellan en tu navegador con una clave pública antes de enviarse. Solo la clave privada
-        guardada en GitHub Actions puede abrirlas, el sábado, para reservarte la plaza.
-      </p>
-      <label className="field">
-        <span>Usuario UPV</span>
-        {/* Phone keyboards capitalise the first letter and autocorrect the
-            rest by default, which silently turns a valid UPV user into one
-            CAS rejects. No `username` / `current-password` autocomplete
-            tokens here (or below): they are what the Supabase sign-in uses,
-            so a password manager would fill or overwrite that login with the
-            UPV one. `off` is often ignored on password fields; `new-password`
-            is respected. */}
-        <input
-          type="text"
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          required
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>Contraseña UPV</span>
-        <div className="field-control">
+    <>
+      {!inDialog && (
+        <div className="puerta__cabecera">
+          <Heading id={headingId}>{title}</Heading>
+          <p className="nota">{help}</p>
+        </div>
+      )}
+      {inDialog && <p className="nota">{help}</p>}
+      <form className="credenciales-form" onSubmit={submit}>
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor={usernameId}>
+            Usuario UPV
+          </label>
+          {/* Phone keyboards capitalise the first letter and autocorrect the
+              rest by default, which silently turns a valid UPV user into one
+              CAS rejects. No `username` / `current-password` autocomplete
+              tokens here (or below): they are what the Supabase sign-in uses,
+              so a password manager would fill or overwrite that login with the
+              UPV one. `off` is often ignored on password fields; `new-password`
+              is respected. */}
           <input
-            type={reveal ? "text" : "password"}
-            autoComplete="new-password"
+            className="campo__control"
+            id={usernameId}
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
           />
-          <button
-            type="button"
-            className="field-toggle"
-            onClick={() => setReveal((current) => !current)}
-            aria-pressed={reveal}
-            aria-label={reveal ? "Ocultar contraseña" : "Mostrar contraseña"}
-          >
-            {reveal ? <EyeOff /> : <Eye />}
+        </div>
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor={passwordId}>
+            Contraseña UPV
+          </label>
+          <div className="ojo">
+            <input
+              className="campo__control"
+              id={passwordId}
+              type={reveal ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button
+              type="button"
+              className="ojo__boton"
+              onClick={() => setReveal((current) => !current)}
+              aria-pressed={reveal}
+              aria-label={reveal ? "Ocultar contraseña" : "Mostrar contraseña"}
+            >
+              {reveal ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
+        </div>
+        {error && (
+          <p className="aviso aviso--error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="fila">
+          {onCancel && (
+            <button className="boton boton--secundario" type="button" onClick={onCancel} disabled={busy}>
+              Cancelar
+            </button>
+          )}
+          <button className="boton" type="submit" disabled={busy} aria-busy={busy}>
+            {busy ? "Sellando…" : submitLabel}
           </button>
         </div>
-      </label>
-      {error && (
-        <p className="authgate-banner error" role="alert" aria-live="assertive">
-          <Alert size={14} />
-          <span>{error}</span>
-        </p>
-      )}
-      <button className="cta press" type="submit" disabled={busy} aria-busy={busy}>
-        {busy && (
-          <span className="spin">
-            <Refresh size={14} />
-          </span>
-        )}
-        {busy ? "Sellando…" : submitLabel}
-      </button>
-      {onCancel && (
-        <button className="authgate-switch" type="button" onClick={onCancel} disabled={busy}>
-          Cancelar
-        </button>
-      )}
-    </form>
+      </form>
+    </>
   );
 }

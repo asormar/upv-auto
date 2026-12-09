@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { signIn, signUp } from "../api";
-import { Alert, Eye, EyeOff, Refresh } from "./icons";
+import { Eye, EyeOff } from "./icons";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -35,6 +35,9 @@ export function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const emailId = useId();
+  const passwordId = useId();
+  const errorId = useId();
 
   const switchMode = () => {
     setMode((current) => (current === "sign-in" ? "sign-up" : "sign-in"));
@@ -62,77 +65,81 @@ export function SignIn() {
   };
 
   return (
-    <form className="authgate-form" onSubmit={submit}>
-      {/* Remounts on mode change so the copy swap gets a short settle
-          instead of teleporting between sign-in and sign-up text. */}
-      <div className="authgate-switchable" key={mode}>
-        <h1 className="authgate-title">{mode === "sign-in" ? "Inicia sesión" : "Crea tu cuenta"}</h1>
-        <p className="authgate-hint">
+    <>
+      <div className="puerta__cabecera">
+        <h1>{mode === "sign-in" ? "Inicia sesión" : "Crea tu cuenta"}</h1>
+        <p className="nota">
           {mode === "sign-in"
             ? "Usa el correo con el que te registraste."
             : "Solo hacen falta un correo y una contraseña. No hay correo de confirmación: podrás continuar enseguida."}
         </p>
       </div>
-      <label className="field">
-        <span>Correo</span>
-        <input
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>Contraseña</span>
-        <div className="field-control">
-          <input
-            type={reveal ? "text" : "password"}
-            autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-            minLength={6}
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          <button
-            type="button"
-            className="field-toggle"
-            onClick={() => setReveal((current) => !current)}
-            aria-pressed={reveal}
-            aria-label={reveal ? "Ocultar contraseña" : "Mostrar contraseña"}
-          >
-            {reveal ? <EyeOff /> : <Eye />}
-          </button>
-        </div>
-      </label>
       {error && (
-        <p className="authgate-banner error" role="alert" aria-live="assertive">
-          <Alert size={14} />
-          <span>{error}</span>
+        <p className="aviso aviso--error" role="alert" id={errorId}>
+          {error}
         </p>
       )}
       {info && (
-        <p className="authgate-banner info" role="status" aria-live="polite">
-          <span>{info}</span>
+        <p className="aviso aviso--exito" role="status">
+          {info}
         </p>
       )}
-      <button className="cta press" type="submit" disabled={busy} aria-busy={busy}>
-        {busy && (
-          <span className="spin">
-            <Refresh size={14} />
-          </span>
-        )}
-        {busy
-          ? mode === "sign-up"
-            ? "Creando cuenta…"
-            : "Entrando…"
-          : mode === "sign-in"
-            ? "Entrar"
-            : "Crear cuenta"}
-      </button>
-      <button className="authgate-switch" type="button" onClick={switchMode}>
+      <form onSubmit={submit}>
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor={emailId}>
+            Correo
+          </label>
+          <input
+            className="campo__control"
+            id={emailId}
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor={passwordId}>
+            Contraseña
+          </label>
+          <div className="ojo">
+            <input
+              className="campo__control"
+              id={passwordId}
+              type={reveal ? "text" : "password"}
+              autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
+              minLength={6}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button
+              type="button"
+              className="ojo__boton"
+              onClick={() => setReveal((current) => !current)}
+              aria-pressed={reveal}
+              aria-label={reveal ? "Ocultar contraseña" : "Mostrar contraseña"}
+            >
+              {reveal ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
+        </div>
+        <button className="boton" type="submit" disabled={busy} aria-busy={busy}>
+          {busy
+            ? mode === "sign-up"
+              ? "Creando cuenta…"
+              : "Entrando…"
+            : mode === "sign-in"
+              ? "Entrar"
+              : "Crear cuenta"}
+        </button>
+      </form>
+      <button className="enlace" type="button" onClick={switchMode}>
         {mode === "sign-in" ? "¿No tienes cuenta? Regístrate" : "¿Ya tienes cuenta? Inicia sesión"}
       </button>
-    </form>
+    </>
   );
 }

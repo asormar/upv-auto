@@ -1,2 +1,19 @@
-/* T28: acceso y credenciales: AuthGate, SignIn, CredentialsForm y CredentialsDialog. Punto de partida: .puerta, .ojo, .enlace.
-   Vacío a propósito (T25): solo esta tarea escribe aquí. Retira también de ../styles.css las clases viejas de sus componentes. */
+/* T28: acceso y credenciales: AuthGate, SignIn, CredentialsForm y CredentialsDialog.
+   Piezas de maqueta/plantilla.html (.puerta, .ojo, .enlace) sobre las variables de
+   tokens.css; el diálogo (<dialog class="dialogo">) ya está en base.css. */
+
+.puerta { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+.puerta__cuerpo { display: grid; place-items: start center; padding: var(--base-espacio-6) var(--base-espacio-4); }
+.puerta__tarjeta { width: min(100%, 26rem); display: grid; gap: var(--base-espacio-5); }
+.puerta__marca { color: var(--uso-texto); }
+.puerta__marca svg { height: calc(var(--base-espacio-7) * 1.6); width: auto; }
+.puerta form, .credenciales-form { display: grid; gap: var(--base-espacio-4); }
+.puerta__cabecera { display: grid; gap: var(--base-espacio-2); }
+.puerta__cargando { display: flex; align-items: center; justify-content: center; gap: var(--base-espacio-2); }
+.enlace { background: none; border: 0; padding: var(--base-espacio-2) 0; color: var(--uso-acento); text-decoration: underline; text-underline-offset: var(--base-espacio-1); cursor: pointer; min-height: var(--base-medida-tactil); justify-self: start; text-align: left; }
+
+.ojo { position: relative; }
+.ojo .campo__control { width: 100%; padding-right: var(--base-medida-tactil); }
+.ojo__boton { position: absolute; right: 0; top: 0; width: var(--base-medida-tactil); height: var(--base-medida-tactil); border: 0; background: transparent; color: var(--uso-texto-suave); cursor: pointer; border-radius: var(--base-radio-control); display: inline-grid; place-items: center; padding: 0; }
+
+.fila { display: flex; align-items: center; gap: var(--base-espacio-3); flex-wrap: wrap; }

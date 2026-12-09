@@ -1126,96 +1126,10 @@ button,
   }
 }
 
-/* ---------- auth gate ---------- */
-.authgate {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 24px;
-}
-.authgate-card {
-  width: 100%;
-  max-width: 380px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
-}
-@starting-style {
-  .authgate-card {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-.authgate-brand {
-  justify-content: center;
-}
-/* Remounted (via `key`) each time AuthGate swaps loading/sign-in/credentials:
-   a short settle so the step change reads as a state transition, not a jump. */
-.authgate-step {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
-}
-@starting-style {
-  .authgate-step {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-.authgate-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.authgate-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-/* Title + hint remount (via `key={mode}`) when SignIn toggles sign-in/sign-up,
-   so the copy change gets the same short settle as a step change. */
-.authgate-switchable {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
-}
-@starting-style {
-  .authgate-switchable {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-.authgate-title {
-  font-size: 22px;
-  font-weight: 600;
-  text-align: center;
-}
-.authgate-hint {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-align: center;
-}
-.authgate-hint-seal {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--body);
-  text-align: left;
-}
-.authgate-hint-seal svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--ok);
-}
+/* ---------- auth gate ----------
+   The gate itself (T28) lives in styles/puerta.css now. What stays here is
+   still used outside it: .field (AddFriend, FriendsProfile) and
+   .authgate-banner (ErrorBanner, RunNotice, the friends dialog). */
 .field {
   display: flex;
   flex-direction: column;
@@ -1239,37 +1153,6 @@ button,
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
-}
-/* Wraps a password input with an inline reveal toggle. */
-.field-control {
-  position: relative;
-  display: flex;
-}
-.field-control input {
-  flex: 1;
-  min-width: 0;
-  padding-right: 44px;
-}
-.field-toggle {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 0 12px 12px 0;
-  background: none;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 160ms ease, transform 120ms var(--ease-out);
-}
-.field-toggle:hover {
-  color: var(--accent-ink);
-}
-.field-toggle:active {
-  transform: scale(0.92);
 }
 .authgate-banner {
   display: flex;
@@ -1309,26 +1192,6 @@ button,
   background: var(--warn-bg);
   color: var(--warn-ink);
 }
-.authgate-switch {
-  min-height: 44px;
-  padding: 4px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  transition: color 160ms ease;
-}
-.authgate-switch:hover {
-  color: var(--accent-ink);
-}
-.authgate-theme {
-  flex: none;
-}
-
 /* ---------- mobile ---------- */
 
 @media (max-width: 900px) {
@@ -1413,12 +1276,7 @@ button,
   .press,
   .press:active,
   .bubble,
-  .authgate-card,
-  .authgate-step,
-  .authgate-switchable,
-  .authgate-banner,
-  .field-toggle,
-  .field-toggle:active {
+  .authgate-banner {
     transition: opacity 150ms linear;
     transform: none;
   }

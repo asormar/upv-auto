@@ -2,14 +2,14 @@ import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { BACKEND, getSession, hasCredentials, onAuthStateChange } from "../api";
 import { hasStoredSession } from "../api/sessionHint";
-import { Clock, Refresh } from "./icons";
+import { Refresh } from "./icons";
+import { Logo } from "./Logo";
 import { SignIn } from "./SignIn";
 import { ThemeToggle } from "./ThemeToggle";
 
 // Only needed after a successful sign-in with no saved UPV credentials;
 // the signed-out screen never downloads it (nor the sealing path it ends
-// in). The fallback reuses the gate's own loading hint, so the card keeps
-// the size the "Cargando…" step already gave it.
+// in). The fallback reuses the gate's own loading hint inside the card.
 const CredentialsForm = lazy(() =>
   import("./CredentialsForm").then((module) => ({ default: module.CredentialsForm })),
 );
@@ -95,46 +95,46 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (BACKEND === "local" || state.phase === "ready") return <>{children}</>;
 
+  const loadingHint = (
+    <p className="nota puerta__cargando">
+      <span className="girando">
+        <Refresh size={14} />
+      </span>
+      Cargando…
+    </p>
+  );
+
   return (
-    <div className="authgate">
-      <div className="authgate-card card">
-        <span className="brand authgate-brand">
-          <span className="mark">
-            <Clock />
+    <div className="puerta">
+      <header className="friso">
+        <div className="friso__barra">
+          <span className="friso__marca">
+            <Logo title="upv-auto" />
           </span>
-          upv-auto
-        </span>
-        {/* Keyed by phase so each step (loading → sign-in → credentials) gets
-            its own short settle instead of jumping straight to the next. */}
-        <div className="authgate-step" key={state.phase}>
-          {state.phase === "loading" && (
-            <p className="authgate-hint authgate-loading">
-              <span className="spin">
-                <Refresh size={14} />
-              </span>
-              Cargando…
-            </p>
+          <div className="friso__acciones">
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+      <main className="puerta__cuerpo">
+        {/* Keyed by phase so each step (loading → sign-in → credentials) is a
+            fresh card instead of jumping straight to the next. */}
+        <div className="puerta__tarjeta tarjeta" key={state.phase}>
+          {/* The credentials step has no symbol in the approved mockup. */}
+          {state.phase !== "needs-credentials" && (
+            <div className="puerta__marca">
+              <Logo variant="simbolo" tone="color" />
+            </div>
           )}
+          {state.phase === "loading" && loadingHint}
           {state.phase === "signed-out" && <SignIn />}
           {state.phase === "needs-credentials" && (
-            <Suspense
-              fallback={
-                <p className="authgate-hint authgate-loading">
-                  <span className="spin">
-                    <Refresh size={14} />
-                  </span>
-                  Cargando…
-                </p>
-              }
-            >
+            <Suspense fallback={loadingHint}>
               <CredentialsForm onSaved={() => setState({ phase: "ready" })} />
             </Suspense>
           )}
         </div>
-      </div>
-      <div className="authgate-theme">
-        <ThemeToggle />
-      </div>
+      </main>
     </div>
   );
 }

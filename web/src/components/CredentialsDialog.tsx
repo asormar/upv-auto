@@ -1,58 +1,49 @@
-import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useId, useRef } from "react";
 import { CredentialsForm } from "./CredentialsForm";
-
-const FOCUSABLE = "button:not([disabled]), input:not([disabled])";
+import { Close } from "./icons";
 
 /**
- * The form to replace stored UPV credentials, as a modal. Same keyboard
- * contract as `FriendsDialog`: focus moves in on open and returns to the
- * trigger on close, Tab stays inside, Escape closes.
+ * The form to replace stored UPV credentials, as a native modal `<dialog>`:
+ * `showModal()` brings its own focus trap and Escape handling, and closing
+ * returns focus to the trigger. The dialog heading sits in `dialogo__cabeza`;
+ * the form below only carries the help note and the fields.
  */
 export function CredentialsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const titleId = useId();
-  const card = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    card.current?.focus();
-    return () => trigger?.focus();
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector("input")?.focus();
+    }
+    // Close before unmounting: `close()` hands focus back to the button that
+    // opened it (removing an open dialog would drop focus on the body).
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
   }, []);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  // Keeps Tab inside the dialog: behind it the page is inert in spirit only.
-  const trapTab = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Tab" || !card.current) return;
-    const items = [...card.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === card.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   return (
-    <div className="sheet-backdrop">
-      <div
-        className="sheet-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        ref={card}
-        onKeyDown={trapTab}
-      >
+    <dialog
+      className="dialogo"
+      aria-labelledby={titleId}
+      ref={dialogRef}
+      onCancel={(event) => {
+        // Escape: close through the parent so its state (which unmounts this
+        // dialog) stays the single source of truth.
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="dialogo__cabeza">
+        <h2 id={titleId}>Cambiar tus credenciales</h2>
+        <button className="cerrar" type="button" onClick={onClose} aria-label="Cerrar">
+          <Close size={20} />
+        </button>
+      </div>
+      <div className="dialogo__cuerpo">
         <CredentialsForm
           title="Cambiar tus credenciales"
           submitLabel="Guardar y actualizar"
@@ -62,6 +53,6 @@ export function CredentialsDialog({ onClose, onSaved }: { onClose: () => void; o
           onSaved={onSaved}
         />
       </div>
-    </div>
+    </dialog>
   );
 }
