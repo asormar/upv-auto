@@ -158,3 +158,20 @@ dialog.dialogo::backdrop { background: color-mix(in srgb, var(--uso-texto) 45%, 
   .cabeza, .pagina__aviso { grid-column: 1 / -1; }
   .barra-movil { display: none; }
 }
+
+/* ---------- Reglas globales heredadas de la web anterior (pasadas a tokens) ---------- */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+/* Solo durante el cambio de tema los colores hacen fundido; en reposo, hover y pulsado son instantáneos. */
+html.theming, html.theming * {
+  transition: background-color var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)), color var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)),
+    border-color var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)), box-shadow var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida));
+}
+button, [role="button"] { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Azulejos de carga mientras llega el horario. */
+.skeleton { min-height: var(--componente-azulejo-alto); border-radius: var(--componente-azulejo-radio);
+  background: linear-gradient(90deg, var(--uso-superficie), var(--uso-superficie-suave), var(--uso-superficie)); background-size: 300% 100%;
+  animation: brillo 1400ms linear infinite; }
+@keyframes brillo { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+.pagina__aviso svg { flex: none; }
