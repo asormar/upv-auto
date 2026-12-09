@@ -28,14 +28,22 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
 
-      # No browser: the CAS login is done over HTTP (httpx). `pip` still pulls
-      # the playwright Python package (tiny) but no Chromium or system libs are
-      # installed, so the browser fallback, if ever triggered, fails clean as
-      # "login unavailable" instead of launching.
+      # uv installs much faster than pip and caches wheels keyed on
+      # pyproject.toml. setup-python stays: `uv pip install --system` needs
+      # a system interpreter on PATH, and every later step runs `python`.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+
+      # No browser: the CAS login is done over HTTP (httpx). The install
+      # still pulls the playwright Python package (tiny) but no Chromium or
+      # system libs are installed, so the browser fallback, if ever
+      # triggered, fails clean as "login unavailable" instead of launching.
       - name: Install package
-        run: pip install ".[multiuser]"
+        run: uv pip install --system ".[multiuser]"
 
       - name: Refresh
         env:

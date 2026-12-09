@@ -44,12 +44,20 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
+
+      # uv installs much faster than pip and caches wheels keyed on
+      # pyproject.toml. setup-python stays: `uv pip install --system` needs
+      # a system interpreter on PATH, and every later step runs `python`.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
 
       - name: Install package
         # multiuser (PyNaCl) is small enough to always install; every mode
         # shares this one workflow, and book-all needs it to unseal credentials.
-        run: pip install ".[multiuser]"
+        run: uv pip install --system ".[multiuser]"
 
       - name: Cache Playwright browsers
         id: playwright-cache
