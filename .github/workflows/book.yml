@@ -57,7 +57,9 @@ jobs:
       - name: Install package
         # multiuser (PyNaCl) is small enough to always install; every mode
         # shares this one workflow, and book-all needs it to unseal credentials.
-        run: uv pip install --system ".[multiuser]"
+        # browser (Playwright) is needed here: the browser cache steps below
+        # run the playwright CLI and the login may drive Chromium.
+        run: uv pip install --system ".[multiuser,browser]"
 
       - name: Cache Playwright browsers
         id: playwright-cache

@@ -66,9 +66,10 @@ class LoginLandingVerifier:
     """Accepts every session: the login itself was the session check.
 
     `HttpxCasAuthenticator` only returns a Session after following the CAS
-    redirect back to `entry_url` and landing off cas.upv.es with a status
-    below 400, which is exactly what `HttpxSessionVerifier` checks, on the
-    same page (`session_check_url` equals `entry_url` in config.yaml). The
+    redirect back to the page it started from (`entry_url`, or the activity
+    table when the refresh tries that first) and landing off cas.upv.es with
+    a status below 400, which is what `HttpxSessionVerifier` checks
+    (`session_check_url` equals `entry_url` in config.yaml). The
     refresh uses this instead of re-downloading that page, saving about 1.4 s
     per refresh. If the session were somehow bad, the table download reports
     it as an expired session and the refresh fails cleanly, so nothing is

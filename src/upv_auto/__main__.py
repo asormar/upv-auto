@@ -26,7 +26,9 @@ from pathlib import Path
 from upv_auto.adapters.httpx_booking import HttpxActivityTableClient
 from upv_auto.adapters.httpx_cas_auth import FallbackAuthenticator, HttpxCasAuthenticator
 from upv_auto.adapters.httpx_session import HttpxSessionVerifier, LoginLandingVerifier
+from upv_auto.adapters.landing_table import LandingTableClient
 from upv_auto.adapters.polite_transport import PoliteTransport, UpvLimiter
+from upv_auto.adapters.upv_urls import activity_table_url
 from upv_auto.adapters.system_clock import SystemClock
 from upv_auto.adapters.console import ConsoleNotifier
 from upv_auto.adapters.email import EmailNotifier
@@ -375,17 +377,26 @@ def _refresh(args: argparse.Namespace) -> int:
     limiter = UpvLimiter()
 
     with SupabaseRestUserDirectory(supabase_url, service_role_key) as directory:
+        # CAS login over HTTP, no browser (the workflow installs none); the
+        # Playwright login is only a lazy fallback if the CAS form changes.
+        # It starts at the activity table: if UPV sends the login back there,
+        # that landing page is the table and is not downloaded a second time.
+        http_authenticator = HttpxCasAuthenticator(
+            entry_url=config.upv.entry_url,
+            first_try_url=activity_table_url(config.activity),
+            transport=PoliteTransport(limiter),
+        )
         with HttpxActivityTableClient(
             activity=config.activity,
             transport=PoliteTransport(limiter),
-        ) as table_client:
-            # CAS login over HTTP, no browser (the workflow installs none); the
-            # Playwright login is only a lazy fallback if the CAS form changes.
+        ) as inner_table_client:
+            table_client = LandingTableClient(
+                inner_table_client,
+                lambda: http_authenticator.last_landing,
+                config.activity,
+            )
             authenticator = FallbackAuthenticator(
-                HttpxCasAuthenticator(
-                    entry_url=config.upv.entry_url,
-                    transport=PoliteTransport(limiter),
-                ),
+                http_authenticator,
                 lambda: _browser_authenticator(config.upv.entry_url),
             )
             # The CAS login already landed on the page the session check

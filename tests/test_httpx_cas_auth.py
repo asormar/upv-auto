@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote
 
 import httpx
 import pytest
@@ -16,12 +16,13 @@ from upv_auto.adapters.httpx_cas_auth import (
     HttpxCasAuthenticator,
 )
 from upv_auto.adapters.httpx_session import build_client
+from upv_auto.adapters.upv_urls import activity_table_url
 from upv_auto.domain.errors import (
     AuthenticationBlocked,
     AuthenticationFailed,
     AuthenticationUnavailable,
 )
-from upv_auto.domain.models import Credentials, Session
+from upv_auto.domain.models import Activity, Credentials, Session
 
 FORM_HTML = (Path(__file__).parent / "fixtures" / "cas_login_form.html").read_text(encoding="utf-8")
 ENTRY = "https://intranet.upv.es/pls/soalu/est_intranet.Ni_portal_n?P_IDIOMA=c"
@@ -29,6 +30,11 @@ CAS_LOGIN = "https://cas.upv.es/cas/login?service=https%3A%2F%2Fwww.upv.es%2Fpls
 USER = "sentinel_user_42"
 PASSWORD = "S3ntinel!Pass"
 CREDENTIALS = Credentials(USER, PASSWORD)
+
+ACTIVITY = Activity(campus="V", tipoact="6894", codacti="21948")
+TABLE_URL = activity_table_url(ACTIVITY)
+TABLE_HTML = "<html><body>activity table</body></html>"
+CAS_LOGIN_TABLE = "https://cas.upv.es/cas/login?service=" + quote(TABLE_URL, safe="")
 
 ERROR_FORM = FORM_HTML.replace(
     '<div class="form-wrapper">',
@@ -68,6 +74,71 @@ class FakeCas:
             return httpx.Response(
                 302, headers={"location": "https://www.upv.es/pls/x?ticket=ST-1-abc"}
             )
+        if url.startswith("https://www.upv.es/pls/x?ticket="):
+            return httpx.Response(
+                200,
+                text="intranet",
+                headers={"set-cookie": "UPV_SESSION=sess-123; Domain=.upv.es; Path=/; Secure"},
+            )
+        return httpx.Response(404, text=f"unexpected {request.method} {url}")
+
+
+class FakeTableLandingCas:
+    """CAS where the table URL is tried first.
+
+    `first_try="redirect"`: the table URL bounces to the CAS with the table
+    as service, and the ticket comes back to the table.
+    `first_try="no_redirect"`: the table URL answers 200 without ever
+    leaving intranet (no CAS), so the login must redo itself from ENTRY.
+    `first_try="captcha_direct"`: the table URL itself shows a captcha.
+    """
+
+    def __init__(self, *, first_try: str = "redirect", table_form_html: str = FORM_HTML) -> None:
+        self.requests: list[httpx.Request] = []
+        self.posts = 0
+        self.posted: dict[str, list[str]] | None = None
+        self.table_form_html = table_form_html
+        self._first_try = first_try
+        self._cas_service = "entry"
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        url = str(request.url)
+        if request.method == "GET" and url == TABLE_URL:
+            if self._first_try == "network_error":
+                raise httpx.ConnectError("connection reset", request=request)
+            if self._first_try == "no_redirect":
+                return httpx.Response(200, text="table without a session")
+            if self._first_try == "captcha_direct":
+                return httpx.Response(200, html='<html><body><div id="captcha"></div></body></html>')
+            return httpx.Response(
+                302,
+                headers={"location": CAS_LOGIN_TABLE, "set-cookie": "UPV_IDIOMA=c; Domain=.upv.es; Path=/"},
+            )
+        if request.method == "GET" and url.startswith(TABLE_URL):
+            return httpx.Response(
+                200,
+                text=TABLE_HTML,
+                headers={"set-cookie": "UPV_SESSION=sess-123; Domain=.upv.es; Path=/; Secure"},
+            )
+        if request.method == "GET" and url == ENTRY:
+            self._cas_service = "entry"
+            return httpx.Response(302, headers={"location": CAS_LOGIN})
+        if request.method == "GET" and url == CAS_LOGIN_TABLE:
+            self._cas_service = "table"
+            return httpx.Response(200, html=self.table_form_html)
+        if request.method == "GET" and url == CAS_LOGIN:
+            self._cas_service = "entry"
+            return httpx.Response(200, html=FORM_HTML)
+        if request.method == "POST" and url == "https://cas.upv.es/cas/login":
+            self.posts += 1
+            self.posted = parse_qs(request.content.decode(), keep_blank_values=True)
+            location = (
+                f"{TABLE_URL}&ticket=ST-table"
+                if self._cas_service == "table"
+                else "https://www.upv.es/pls/x?ticket=ST-1-abc"
+            )
+            return httpx.Response(302, headers={"location": location})
         if url.startswith("https://www.upv.es/pls/x?ticket="):
             return httpx.Response(
                 200,
@@ -176,6 +247,120 @@ def test_form_without_execution_field_is_not_recognized() -> None:
 def test_entry_not_redirecting_to_cas_is_not_recognized() -> None:
     with pytest.raises(CasFormNotRecognized):
         _login(FakeCas(entry_status=200))
+
+
+def test_first_try_url_redirecting_to_cas_lands_back_on_the_table(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fake = FakeTableLandingCas()
+    authenticator = HttpxCasAuthenticator(
+        ENTRY, first_try_url=TABLE_URL, transport=httpx.MockTransport(fake)
+    )
+
+    with caplog.at_level(logging.INFO):
+        authenticator.login(CREDENTIALS)
+
+    assert authenticator.last_landing is not None
+    assert authenticator.last_landing.url == f"{TABLE_URL}&ticket=ST-table"
+    assert authenticator.last_landing.content == TABLE_HTML.encode()
+    # Also readable as a plain (url, content) pair.
+    url, content = authenticator.last_landing
+    assert (url, content) == (f"{TABLE_URL}&ticket=ST-table", TABLE_HTML.encode())
+    # Table GET + CAS GET + POST + ticket GET: the table is not downloaded again.
+    assert [r.method for r in fake.requests] == ["GET", "GET", "POST", "GET"]
+    assert fake.posts == 1
+    assert "Login landed on the activity table: yes" in caplog.text
+    assert USER not in caplog.text
+    assert PASSWORD not in caplog.text
+
+
+def test_first_try_url_not_redirecting_to_cas_logs_in_via_entry_with_one_post(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fake = FakeTableLandingCas(first_try="no_redirect")
+    authenticator = HttpxCasAuthenticator(
+        ENTRY, first_try_url=TABLE_URL, transport=httpx.MockTransport(fake)
+    )
+
+    with caplog.at_level(logging.INFO):
+        authenticator.login(CREDENTIALS)
+
+    # The wasted first try, then the normal entry_url login, one POST total.
+    assert [str(r.url) for r in fake.requests[:2]] == [TABLE_URL, ENTRY]
+    assert [r.method for r in fake.requests] == ["GET", "GET", "GET", "POST", "GET"]
+    assert fake.posts == 1
+    assert authenticator.last_landing is not None
+    assert authenticator.last_landing.url == "https://www.upv.es/pls/x?ticket=ST-1-abc"
+    assert authenticator.last_landing.content == b"intranet"
+    assert "Login landed on the activity table: no" in caplog.text
+
+
+def test_first_try_url_that_cannot_be_fetched_logs_in_via_entry_with_one_post() -> None:
+    fake = FakeTableLandingCas(first_try="network_error")
+    authenticator = HttpxCasAuthenticator(
+        ENTRY, first_try_url=TABLE_URL, transport=httpx.MockTransport(fake)
+    )
+
+    authenticator.login(CREDENTIALS)
+
+    # The failed shortcut does not cost the login: it goes on from entry_url.
+    assert [str(r.url) for r in fake.requests[:2]] == [TABLE_URL, ENTRY]
+    assert fake.posts == 1
+    assert authenticator.last_landing is not None
+    assert authenticator.last_landing.url == "https://www.upv.es/pls/x?ticket=ST-1-abc"
+
+
+@pytest.mark.parametrize("mode", ["cas_form", "direct"])
+def test_first_try_url_with_captcha_is_blocked_and_nothing_is_posted(mode: str) -> None:
+    if mode == "direct":
+        fake = FakeTableLandingCas(first_try="captcha_direct")
+    else:
+        captcha_form = FORM_HTML.replace(
+            '<div class="form-wrapper">', '<div class="form-wrapper"><div id="captcha"></div>', 1
+        )
+        fake = FakeTableLandingCas(table_form_html=captcha_form)
+    authenticator = HttpxCasAuthenticator(
+        ENTRY, first_try_url=TABLE_URL, transport=httpx.MockTransport(fake)
+    )
+
+    with pytest.raises(AuthenticationBlocked):
+        authenticator.login(CREDENTIALS)
+
+    assert fake.posts == 0
+    assert authenticator.last_landing is None
+
+
+def test_without_first_try_url_landing_is_the_entry_page_as_before(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fake = FakeCas()
+    authenticator = HttpxCasAuthenticator(ENTRY, transport=httpx.MockTransport(fake))
+
+    with caplog.at_level(logging.INFO):
+        authenticator.login(CREDENTIALS)
+
+    assert authenticator.last_landing == (
+        "https://www.upv.es/pls/x?ticket=ST-1-abc",
+        b"intranet",
+    )
+    assert [r.method for r in fake.requests] == ["GET", "GET", "POST", "GET"]
+    assert "Login landed on the activity table: no" in caplog.text
+
+
+def test_last_landing_is_cleared_at_the_start_of_each_login() -> None:
+    fake = FakeTableLandingCas()
+    authenticator = HttpxCasAuthenticator(
+        ENTRY, first_try_url=TABLE_URL, transport=httpx.MockTransport(fake)
+    )
+    authenticator.login(CREDENTIALS)
+    assert authenticator.last_landing is not None
+
+    fake.table_form_html = FORM_HTML.replace(
+        '<div class="form-wrapper">', '<div class="form-wrapper"><div id="captcha"></div>', 1
+    )
+    with pytest.raises(AuthenticationBlocked):
+        authenticator.login(CREDENTIALS)
+    assert authenticator.last_landing is None
 
 
 @pytest.mark.parametrize(

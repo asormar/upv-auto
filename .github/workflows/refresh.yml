@@ -23,7 +23,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Sparse checkout: the refresh only needs the package source, the
+      # build metadata (pyproject.toml, which names README.md as the readme)
+      # and config.yaml. `filter: blob:none` beside it keeps the big
+      # unrelated trees (direcciones/, marca/, web/, ...) out of the download.
+      # Non-cone mode with anchored patterns: cone mode only accepts
+      # directories, and root files would come along unlisted.
       - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            /src
+            /pyproject.toml
+            /README.md
+            /config.yaml
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-python@v7
         with:
@@ -38,10 +52,10 @@ jobs:
           cache-dependency-glob: |
             **/pyproject.toml
 
-      # No browser: the CAS login is done over HTTP (httpx). The install
-      # still pulls the playwright Python package (tiny) but no Chromium or
-      # system libs are installed, so the browser fallback, if ever
-      # triggered, fails clean as "login unavailable" instead of launching.
+      # No browser and no Playwright package (the `browser` extra is only
+      # for book.yml): the CAS login is done over HTTP (httpx), so the
+      # browser fallback, if ever triggered, fails clean as "login
+      # unavailable" on the missing package instead of launching.
       - name: Install package
         run: uv pip install --system ".[multiuser]"
 
