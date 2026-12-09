@@ -17,6 +17,14 @@ from upv_auto.ports import ActivityTableClient, Authenticator, Clock, Notifier, 
 
 logger = logging.getLogger(__name__)
 
+# Waits between activity-table fetch attempts, for callers that opt in to
+# retrying (the schedule refresh does; interactive callers do not). A transient
+# UPV 404/5xx (mapped to `BookingOutcome.ERROR` by the HTTP adapter, like a
+# network error) is given two more chances after 5s and 15s before the fetch
+# is reported as failed. Mirrors `app.authenticate`'s retry pattern: log each
+# attempt, sleep through the injected clock, notify only once at the end.
+DEFAULT_RETRY_DELAYS_SECONDS: tuple[float, ...] = (5.0, 15.0)
+
 
 def fetch_schedule(
     config: AppConfig,
@@ -27,11 +35,21 @@ def fetch_schedule(
     table_client: ActivityTableClient,
     *,
     on_login_failure: Callable[[str], None] | None = None,
+    retry_delays_seconds: tuple[float, ...] = (),
 ) -> dict[str, GroupAvailability] | None:
     """Log in and fetch the activity table, or return None if that failed.
 
     `on_login_failure` is passed straight to `authenticate`, so a caller can
     distinguish credentials the UPV rejected from the UPV being down.
+
+    `retry_delays_seconds` holds the waits between fetch attempts: with
+    `(5.0, 15.0)` the table download is tried 3 times in total, sleeping on the
+    injected `clock` between attempts. The default (no retries) keeps the
+    interactive callers (`list_groups`, the web adapter) exactly as they were.
+    Only `BookingOutcome.ERROR` snapshots (HTTP 4xx/5xx, network errors) are
+    retried; a session that expired mid-fetch is not, since re-downloading
+    with the same session cannot fix it. A failure is notified once, after
+    the final attempt.
     """
     session = authenticate(
         config.credentials, authenticator, verifier, notifier, clock, on_failure=on_login_failure
@@ -39,16 +57,30 @@ def fetch_schedule(
     if session is None:
         return None
 
-    snapshot = table_client.fetch_groups(session)
+    max_attempts = len(retry_delays_seconds) + 1
+    for attempt in range(1, max_attempts + 1):
+        snapshot = table_client.fetch_groups(session)
 
-    if snapshot.failure is BookingOutcome.SESSION_EXPIRED:
-        logger.error("Session expired while fetching the activity table")
-        notifier.notify("Session expired while fetching the activity table.")
-        return None
+        if snapshot.failure is BookingOutcome.SESSION_EXPIRED:
+            logger.error("Session expired while fetching the activity table")
+            notifier.notify("Session expired while fetching the activity table.")
+            return None
 
-    if snapshot.failure is BookingOutcome.ERROR:
-        logger.error("Failed to fetch activity table: %s", snapshot.message)
-        notifier.notify(f"Failed to fetch activity table: {snapshot.message}")
-        return None
+        if snapshot.failure is BookingOutcome.ERROR:
+            if attempt < max_attempts:
+                logger.warning(
+                    "Fetch attempt %d/%d failed (%s); retrying in %.0fs",
+                    attempt,
+                    max_attempts,
+                    snapshot.message,
+                    retry_delays_seconds[attempt - 1],
+                )
+                clock.sleep(retry_delays_seconds[attempt - 1])
+                continue
+            logger.error("Failed to fetch activity table: %s", snapshot.message)
+            notifier.notify(f"Failed to fetch activity table: {snapshot.message}")
+            return None
 
-    return snapshot.groups
+        return snapshot.groups
+
+    return None  # pragma: no cover - the loop always returns

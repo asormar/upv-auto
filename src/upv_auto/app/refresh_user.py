@@ -16,7 +16,7 @@ import dataclasses
 import logging
 from typing import Callable
 
-from upv_auto.app.fetch_schedule import fetch_schedule
+from upv_auto.app.fetch_schedule import DEFAULT_RETRY_DELAYS_SECONDS, fetch_schedule
 from upv_auto.config import AppConfig
 from upv_auto.domain.errors import CredentialsUnavailable
 from upv_auto.domain.models import Credentials
@@ -50,7 +50,9 @@ def refresh_user(
 ) -> int:
     """Fetch and cache one user's schedule for an already-claimed refresh request.
 
-    Returns 0 on success, 1 otherwise. Never raises: every outcome —
+    Returns 0 on success or when the UPV rejected the user's own password
+    (a user-fixable outcome, not a system failure: the workflow run must not
+    go red for it), and 1 otherwise. Never raises: every outcome —
     including one this function did not anticipate, such as a failing
     Supabase call — ends by calling `directory.finish_request(...)`, so the
     frontend's Realtime hook (`useRefreshStatus.ts`) never sees a request
@@ -104,6 +106,10 @@ def refresh_user(
             clock,
             table_client,
             on_login_failure=login_failure.append,
+            # A one-off UPV 404/5xx on the activity table must not fail the
+            # refresh: retry the download twice (5s, 15s, via the injected
+            # clock) before reporting a fetch failure.
+            retry_delays_seconds=DEFAULT_RETRY_DELAYS_SECONDS,
         )
     except Exception as exc:  # one user's refresh must never crash the runner
         logger.error("Unexpected error while refreshing: %s", type(exc).__name__)
@@ -115,7 +121,16 @@ def refresh_user(
         # as "the UPV is down, we will retry".
         reason = login_failure[0] if login_failure else ""
         error_code = "credentials_rejected" if reason in ("rejected", "blocked") else "fetch_failed"
-        _finish(directory, request_id, ok=False, error_code=error_code)
+        finished = _finish(directory, request_id, ok=False, error_code=error_code)
+        if reason == "rejected":
+            # The UPV rejected this user's password ("Login failed: ..." was
+            # already notified by `authenticate`, and the request is closed
+            # as failed above so the web shows the fix-your-credentials
+            # message). That is not a system failure, so the run exits 0 and
+            # `refresh.yml` stays green; only if closing the request itself
+            # failed (a Supabase error) is this a 1. A captcha/2FA block
+            # ("blocked") and every system failure still return 1.
+            return 0 if finished else 1
         return 1
 
     try:

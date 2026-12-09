@@ -136,8 +136,13 @@ def test_credentials_unavailable_finishes_the_request_as_failed():
     assert directory.saved == []
 
 
-def test_fetch_failure_finishes_the_request_as_failed():
+def test_fetch_failure_finishes_the_request_as_failed_after_retries():
     directory = FakeUserDirectory(job=make_job())
+    clock = FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ))
+    notifier = FakeNotifier()
+    table_client = FakeActivityTableClient(
+        fetch_results=[error("HTTP 404"), error("HTTP 404"), error("HTTP 404")]
+    )
 
     result = refresh_user(
         REQUEST_ID,
@@ -146,14 +151,50 @@ def test_fetch_failure_finishes_the_request_as_failed():
         WorkingOpener(),
         FakeAuthenticator(),
         FakeVerifier(valid=True),
-        FakeNotifier(),
-        FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ)),
-        FakeActivityTableClient(fetch_results=[error("boom")]),
+        notifier,
+        clock,
+        table_client,
     )
 
     assert result == 1
     assert directory.finished == [(REQUEST_ID, False, "fetch_failed")]
     assert directory.saved == []
+    assert table_client.calls == [("fetch",), ("fetch",), ("fetch",)]
+    # Waits go through the injected clock (5s, then 15s), never real time.
+    assert clock.sleep_calls == [5.0, 15.0]
+    # The user is only notified once, after the last attempt fails.
+    assert len(notifier.messages) == 1
+    assert "Failed to fetch activity table: HTTP 404" in notifier.messages[0]
+
+
+def test_a_transient_404_then_200_refreshes_the_schedule():
+    directory = FakeUserDirectory(job=make_job())
+    clock = FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ))
+    notifier = FakeNotifier()
+    table_client = FakeActivityTableClient(
+        fetch_results=[error("HTTP 404"), table(MUS074="BOOKABLE")]
+    )
+
+    result = refresh_user(
+        REQUEST_ID,
+        base_config(),
+        directory,
+        WorkingOpener(),
+        FakeAuthenticator(),
+        FakeVerifier(valid=True),
+        notifier,
+        clock,
+        table_client,
+    )
+
+    assert result == 0
+    assert directory.finished == [(REQUEST_ID, True, None)]
+    [(user_id, groups)] = directory.saved
+    assert user_id == "u-1"
+    assert "MUS074" in groups
+    assert table_client.calls == [("fetch",), ("fetch",)]
+    assert clock.sleep_calls == [5.0]  # virtual wait only: no real sleeping in tests
+    assert notifier.messages == []  # an intermediate failure notifies nobody
 
 
 def test_successful_refresh_saves_the_schedule_and_finishes_ok():
@@ -185,6 +226,7 @@ def test_login_failure_finishes_the_request_as_failed():
     directory = FakeUserDirectory(job=make_job())
     from upv_auto.domain.errors import AuthenticationFailed
 
+    notifier = FakeNotifier()
     result = refresh_user(
         REQUEST_ID,
         base_config(),
@@ -192,15 +234,42 @@ def test_login_failure_finishes_the_request_as_failed():
         WorkingOpener(),
         FakeAuthenticator(error=AuthenticationFailed("bad credentials")),
         FakeVerifier(valid=True),
+        notifier,
+        FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ)),
+        FakeActivityTableClient(fetch_results=[]),
+    )
+
+    # The UPV rejected the user's own password: that is the user's to fix, not
+    # a system failure, so the run exits 0 (never red in `refresh.yml`) — but
+    # the request still finishes as failed with its own code, and the user is
+    # still notified exactly as before.
+    assert result == 0
+    assert directory.finished == [(REQUEST_ID, False, "credentials_rejected")]
+    assert directory.saved == []
+    assert any("Login failed: bad credentials" in m for m in notifier.messages)
+
+
+def test_blocked_login_still_returns_error():
+    # Only a rejected password exits 0: a captcha/2FA block is not the user's
+    # wrong password, so it stays a (system) failure.
+    directory = FakeUserDirectory(job=make_job())
+    from upv_auto.domain.errors import AuthenticationBlocked
+
+    result = refresh_user(
+        REQUEST_ID,
+        base_config(),
+        directory,
+        WorkingOpener(),
+        FakeAuthenticator(error=AuthenticationBlocked("captcha")),
+        FakeVerifier(valid=True),
         FakeNotifier(),
         FakeClock(datetime(2024, 1, 6, 9, 0, 0, tzinfo=TZ)),
         FakeActivityTableClient(fetch_results=[]),
     )
 
     assert result == 1
-    # Credentials the UPV rejected are the user's to fix, so they get their
-    # own code instead of the generic fetch failure.
     assert directory.finished == [(REQUEST_ID, False, "credentials_rejected")]
+    assert directory.saved == []
 
 
 class NoCredentialsDirectory(FakeUserDirectory):
