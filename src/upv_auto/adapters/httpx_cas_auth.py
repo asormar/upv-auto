@@ -13,13 +13,6 @@ If the form is not the one this adapter knows (CAS changed), it raises
 the Playwright authenticator. Captcha/2FA is never bypassed: it raises
 `AuthenticationBlocked` and the fallback does not run.
 
-When `first_try_url` is given (the activity-table URL), the first GET goes
-there instead of to `entry_url`: UPV may redirect it to the CAS with the table
-as the service, so a successful login lands back on the table and that final
-page is kept in `last_landing` for the caller to reuse as the table download.
-If it does not end on the CAS form, the login falls back to `entry_url` as
-before — all before the password is submitted, so it is never sent twice.
-
 Neither the username nor the password is ever logged or put in an exception.
 """
 
@@ -29,8 +22,7 @@ import logging
 import time
 from collections.abc import Callable
 from html.parser import HTMLParser
-from typing import NamedTuple
-from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -59,21 +51,6 @@ DEFAULT_TIMEOUT = httpx.Timeout(20.0, connect=8.0)
 _ERROR_IDS = {"msg", "loginerrorspanel"}
 _ERROR_CLASSES = {"alert", "errors", "error"}
 _VOID_TAGS = {"input", "br", "img", "hr", "meta", "link"}
-
-
-class LandingPage(NamedTuple):
-    """The final page a successful login landed on: final URL and raw bytes.
-
-    A plain `(url, content)` pair too, so callers may unpack it, index it or
-    read the named fields interchangeably.
-    """
-
-    url: str
-    content: bytes
-
-    @property
-    def body(self) -> bytes:
-        return self.content
 
 
 class CasFormNotRecognized(AuthenticationUnavailable):
@@ -158,21 +135,15 @@ class HttpxCasAuthenticator:
     def __init__(
         self,
         entry_url: str = DEFAULT_ENTRY_URL,
-        first_try_url: str | None = None,
         *,
         timeout: httpx.Timeout = DEFAULT_TIMEOUT,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self._entry_url = entry_url
-        self._first_try_url = first_try_url
         self._timeout = timeout
         self._transport = transport
-        # Final page of the last successful login; cleared at the start of
-        # every login so a failed attempt never leaves a stale page behind.
-        self.last_landing: LandingPage | None = None
 
     def login(self, credentials: Credentials) -> Session:
-        self.last_landing = None
         with httpx.Client(
             headers={"User-Agent": USER_AGENT},
             timeout=self._timeout,
@@ -189,7 +160,22 @@ class HttpxCasAuthenticator:
                 ) from exc
 
     def _do_login(self, client: httpx.Client, credentials: Credentials) -> Session:
-        form_url, page = self._fetch_cas_form(client)
+        form_page = client.get(self._entry_url)
+        if form_page.status_code >= 500:
+            raise AuthenticationUnavailable(
+                f"UPV returned HTTP {form_page.status_code} when opening the login page"
+            )
+        form_url = str(form_page.url)
+        if urlparse(form_url).hostname != CAS_HOST:
+            raise CasFormNotRecognized("Entry URL did not redirect to the CAS login page")
+
+        page = _parse(form_page.text)
+        if page.blocked_marker:
+            raise AuthenticationBlocked(
+                f"Unexpected verification step detected ({page.blocked_marker}); refusing to proceed."
+            )
+        if page.form_action is None or not {"execution", "_eventId"} <= page.fields.keys():
+            raise CasFormNotRecognized("CAS login form (fm1 with execution/_eventId) not found")
 
         data = dict(page.fields)
         data["username"] = credentials.username
@@ -211,93 +197,11 @@ class HttpxCasAuthenticator:
                 f"UPV returned HTTP {response.status_code} after the login redirect"
             )
 
-        final_url = str(response.url)
-        self.last_landing = LandingPage(url=final_url, content=response.content)
-        logger.info(
-            "Login landed on the activity table: %s",
-            "yes" if self._landed_on_activity_table(final_url) else "no",
-        )
-
         cookies = [
             {"name": c.name, "value": c.value, "domain": c.domain, "path": c.path}
             for c in client.cookies.jar
         ]
         return Session(cookies=cookies, user_agent=USER_AGENT)
-
-    def _fetch_cas_form(self, client: httpx.Client) -> tuple[str, _CasPage]:
-        """GET the URL that ends on the CAS form, trying `first_try_url` first.
-
-        A first try that does not end on the CAS form (no redirect to
-        `cas.upv.es`, or no `fm1` form with `execution`/`_eventId`) falls
-        through to `entry_url`; a captcha/2FA marker stops immediately. The
-        password has not been sent yet at this point, so trying the table URL
-        first can never submit it twice. Without `first_try_url` this is
-        exactly the old single GET of `entry_url`.
-        """
-        attempts: list[tuple[str, bool]] = []
-        if self._first_try_url:
-            attempts.append((self._first_try_url, True))
-        attempts.append((self._entry_url, False))
-
-        for url, is_first_try in attempts:
-            try:
-                form_page = client.get(url)
-            except httpx.HTTPError:
-                if is_first_try:
-                    # The table-first shortcut is only an optimisation: if it
-                    # cannot even be fetched, log in the usual way instead of
-                    # failing the whole attempt.
-                    continue
-                raise
-            if form_page.status_code >= 500:
-                if is_first_try:
-                    continue
-                raise AuthenticationUnavailable(
-                    f"UPV returned HTTP {form_page.status_code} when opening the login page"
-                )
-
-            page = _parse(form_page.text)
-            form_url = str(form_page.url)
-
-            if is_first_try and page.blocked_marker:
-                # The first try ended on a captcha/2FA page: stop as the
-                # entry-URL path always has, never fall through to a retry.
-                raise AuthenticationBlocked(
-                    f"Unexpected verification step detected ({page.blocked_marker}); refusing to proceed."
-                )
-            if urlparse(form_url).hostname != CAS_HOST:
-                if is_first_try:
-                    continue
-                raise CasFormNotRecognized("Entry URL did not redirect to the CAS login page")
-            if page.blocked_marker:
-                raise AuthenticationBlocked(
-                    f"Unexpected verification step detected ({page.blocked_marker}); refusing to proceed."
-                )
-            if page.form_action is None or not {"execution", "_eventId"} <= page.fields.keys():
-                if is_first_try:
-                    continue
-                raise CasFormNotRecognized("CAS login form (fm1 with execution/_eventId) not found")
-            return form_url, page
-
-        raise CasFormNotRecognized("CAS login form (fm1 with execution/_eventId) not found")  # pragma: no cover
-
-    def _landed_on_activity_table(self, final_url: str) -> bool:
-        """True if the post-login landing page is the activity table.
-
-        The ticket is appended to the service URL, so only the path (and
-        `p_codacti`, when the first try named one) is compared, never the
-        whole URL.
-        """
-        final = urlparse(final_url)
-        if self._first_try_url:
-            first = urlparse(self._first_try_url)
-            if final.path != first.path:
-                return False
-            first_codacti = parse_qs(first.query).get("p_codacti")
-            if first_codacti:
-                return parse_qs(final.query).get("p_codacti") == first_codacti
-            return True
-        return final.path.rstrip("/").lower().endswith("sic_depact.hsemactividades")
 
     @staticmethod
     def _raise_for_cas_page(response: httpx.Response) -> None:
