@@ -7,11 +7,13 @@ import type { SVGProps } from "react";
  *   cabeza roja no se vería, así que el logo va entero en blanco (DS-MARCO-01).
  * - `tone="color"`: la u y el nombre en `currentColor`, la cabeza en el acento.
  *   Para superficies claras u oscuras (la puerta, un diálogo).
+ * - `variant="fusionado"`: «upv-auto» con la U del símbolo (cabeza incluida) en
+ *   lugar de la u del nombre; es el de la cabecera y la puerta.
  *
  * Con `title` el logo es una imagen con nombre; sin él es decorativo.
  */
 type LogoProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "children"> & {
-  variant?: "horizontal" | "simbolo";
+  variant?: "horizontal" | "simbolo" | "fusionado";
   tone?: "friso" | "color";
   title?: string;
 };
@@ -25,10 +27,34 @@ const SIMBOLO_U =
   "M50 55L50 139A20 20 0 0 0 90 139L90 55A20 20 0 0 0 50 55ZM166 55L166 139A20 20 0 0 0 206 139L206 55A20 20 0 0 0 166 55ZM50 139A78 78 0 0 0 206 139L166 139A38 38 0 0 1 90 139Z";
 const SIMBOLO_CABEZA = "M102 95A26 26 0 1 0 154 95A26 26 0 1 0 102 95Z";
 
+// «Fusionado» (T51): the name with its own «u» replaced by the symbol, which
+// stands as a slightly larger initial (scale 0.7: from the t's ascender down to
+// the baseline). The name's first four subpaths are its «u»; the rest («pv-auto»)
+// moves right by the extra width, keeping the name's 22-unit letter gap.
+const NOMBRE_SIN_U = HORIZONTAL_NOMBRE.split("Z")
+  .filter(Boolean)
+  .slice(4)
+  .map((subpath) => `${subpath}Z`)
+  .join("");
+const FUSION_ESCALA = 0.7;
+const FUSION_U = `translate(${170.81 - 50 * FUSION_ESCALA} ${200 - 217 * FUSION_ESCALA}) scale(${FUSION_ESCALA})`;
+const FUSION_DX = 170.81 + 156 * FUSION_ESCALA + 22 - 278.81;
+
 export function Logo({ variant = "horizontal", tone = "friso", title, className, ...rest }: LogoProps) {
   const head = tone === "color" ? "logo__cabeza" : undefined;
   const a11y = title ? { role: "img", "aria-label": title } : { "aria-hidden": true };
   const classes = ["logo", className].filter(Boolean).join(" ");
+  if (variant === "fusionado") {
+    return (
+      <svg {...a11y} {...rest} className={classes} viewBox={`164.81 54 ${848 + FUSION_DX} 210`} fill="currentColor">
+        <g transform={FUSION_U}>
+          <path d={SIMBOLO_U} />
+          <path className={head} d={SIMBOLO_CABEZA} />
+        </g>
+        <path transform={`translate(${FUSION_DX} 0)`} d={NOMBRE_SIN_U} />
+      </svg>
+    );
+  }
   if (variant === "simbolo") {
     return (
       <svg {...a11y} {...rest} className={classes} viewBox="0 0 256 256" fill="currentColor">

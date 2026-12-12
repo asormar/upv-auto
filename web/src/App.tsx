@@ -325,7 +325,7 @@ export default function App() {
       <header className="friso">
         <div className="friso__barra">
           <a className="friso__marca" href="./" aria-label="upv-auto, inicio">
-            <Logo />
+            <Logo variant="fusionado" />
           </a>
           <div className="friso__acciones">
             <button

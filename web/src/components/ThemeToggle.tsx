@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { canInk, originOf, prepareInk, switchWithInk } from "../themeInk";
 import { Moon, Sun } from "./icons";
 
 type Theme = "light" | "dark";
@@ -18,6 +19,7 @@ function initialTheme(): Theme {
 /** Icon button for the red band (friso): shows where a click takes you. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -34,18 +36,44 @@ export function ThemeToggle() {
     }
   }, [theme]);
 
+  // Draw the ink frames before the tap lands (hover, focus or finger down),
+  // so the transition starts at once (T51).
+  const warm = () => {
+    if (button.current && canInk()) prepareInk(originOf(button.current));
+  };
+
   const toggle = () => {
-    // Colours cross-fade only during the switch, so hover stays instant.
+    const next: Theme = theme === "dark" ? "light" : "dark";
     const root = document.documentElement;
+    const inked =
+      button.current !== null &&
+      switchWithInk(originOf(button.current), () => {
+        // The transition snapshots the DOM right after this: switch it now.
+        root.dataset.theme = next;
+        setTheme(next);
+      });
+    if (inked) return;
+    // No View Transitions or reduced motion: colours cross-fade only during
+    // the switch, so hover stays instant.
     root.classList.add("theming");
     window.setTimeout(() => root.classList.remove("theming"), 360);
-    setTheme((current) => (current === "dark" ? "light" : "dark"));
+    setTheme(next);
   };
 
   const label = theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
 
   return (
-    <button className="boton-icono" type="button" onClick={toggle} aria-label={label} title={label}>
+    <button
+      ref={button}
+      className="boton-icono"
+      type="button"
+      onClick={toggle}
+      onPointerEnter={warm}
+      onPointerDown={warm}
+      onFocus={warm}
+      aria-label={label}
+      title={label}
+    >
       {theme === "dark" ? <Sun /> : <Moon />}
     </button>
   );

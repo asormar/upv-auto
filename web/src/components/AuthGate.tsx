@@ -109,7 +109,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       <header className="friso">
         <div className="friso__barra">
           <span className="friso__marca">
-            <Logo title="upv-auto" />
+            <Logo variant="fusionado" title="upv-auto" />
           </span>
           <div className="friso__acciones">
             <ThemeToggle />
