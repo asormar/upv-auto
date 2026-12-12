@@ -67,7 +67,7 @@ export default function App() {
   const [nota, setNota] = useState<
     | { kind: "limite"; text: string }
     | { kind: "error"; text: string; retry: () => void }
-    | { kind: "deshacer"; label: string; undo: () => void }
+    | { kind: "deshacer"; label: string; planB: boolean; undo: () => void }
     | null
   >(null);
   const notaTimer = useRef<number | undefined>(undefined);
@@ -283,10 +283,10 @@ export default function App() {
 
   // A removal is applied at once and can be undone for 6 s (T53): undo puts
   // the hour back where it was, plan B included.
-  const removeWithUndo = (next: Booking[], label: string) => {
+  const removeWithUndo = (next: Booking[], label: string, planB = false) => {
     const previous = bookings;
     void save(next, false);
-    setNota({ kind: "deshacer", label, undo: () => void save(previous, true) });
+    setNota({ kind: "deshacer", label, planB, undo: () => void save(previous, true) });
     notaTimer.current = window.setTimeout(() => setNota(null), 6000);
   };
 
@@ -314,6 +314,7 @@ export default function App() {
             alternatives: booking.alternatives.filter((code) => code !== slot.code),
           })),
         shortLabel(slot.code),
+        slot.is_alternative,
       );
       return;
     }
@@ -607,7 +608,8 @@ export default function App() {
           <div className={`aviso ${nota.kind === "error" ? "aviso--error" : "aviso--atencion"} nota-flotante__caja`}>
             {nota.kind === "deshacer" ? (
               <span>
-                Has quitado <strong>{nota.label}</strong>.
+                Has quitado {nota.planB ? "el plan B " : ""}
+                <strong>{nota.label}</strong>.
               </span>
             ) : (
               <span>{nota.text}</span>

@@ -38,7 +38,7 @@ La web ya no habla de cola ni de orden: el sábado se intentan todas las horas e
 | Cada hora | «Mar 22 · 13:30-14:30», «Si está llena: Mié 23 · 13:30» o «Añadir plan B», y «Quitar» |
 | Elegir plan B | «Toca la hora que probamos si **Lun 21 · 07:35** está llena.» y «Cancelar»; azulejo «Plan B de las 07:35» (mismo día) o «Plan B de Lun 07:35» |
 | Azulejo | «Elegida»; «Ya la tienes»; lector: «Elegir: …», «Plan B: …», «Quitar: …», «Quitar el plan B: …» |
-| Quitar | «Has quitado **Mar 22 · 13:30**.» con «Deshacer» (6 s) y ✕ |
+| Quitar | «Has quitado **Mar 22 · 13:30**.» (un plan B: «Has quitado el plan B **Lun 21 · 07:35**.») con «Deshacer» (6 s) y ✕ |
 | Límite | nota «Ya tienes 6 de 6 horas elegidas. Quita una para añadir otra.» con «Ver tus horas» y ✕ |
 | Guardado | «Guardando…» y «✓ Guardado» (en la barra del móvil y junto al título del panel) |
 | Barra móvil | «N de 6 elegidas ›» |
