@@ -22,7 +22,7 @@
 .azulejo--bloqueado { background: var(--uso-desactivado-fondo); border-color: var(--uso-desactivado-fondo); color: var(--uso-desactivado-texto); cursor: not-allowed; }
 .azulejo--bloqueado .azulejo__pip { opacity: 0.6; }
 .azulejo__etiqueta { font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
-.leyenda { display: flex; flex-wrap: wrap; gap: var(--base-espacio-4); margin: 0; padding: 0; list-style: none; }
+.leyenda { display: flex; flex-wrap: wrap; gap: var(--base-espacio-2) var(--base-espacio-5); margin: var(--base-espacio-5) 0 0; padding: 0; list-style: none; }
 .leyenda li { display: inline-flex; align-items: center; gap: var(--base-espacio-2); }
 .muestra-color { width: var(--base-espacio-3); height: var(--base-espacio-3); border-radius: var(--base-radio-azulejo); border: var(--base-grosor-fino) solid var(--uso-borde); }
 
