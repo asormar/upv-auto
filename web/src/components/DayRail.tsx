@@ -16,6 +16,7 @@ interface Props {
   /** Per-activity maximum, for the blocked tile's title. */
   limitMax?: number;
   onToggle: (slot: Slot) => void;
+  onBlocked?: () => void;
 }
 
 function subtitle(day: Day): string {
@@ -46,6 +47,7 @@ export function DayRail({
   limitReached,
   limitMax,
   onToggle,
+  onBlocked,
 }: Props) {
   const titleId = `dia-${index}`;
   const closedNote = day.closed ? (
@@ -67,6 +69,7 @@ export function DayRail({
           limitMax={limitMax}
           typical={day.typical}
           onToggle={onToggle}
+          onBlocked={onBlocked}
         />
       ))}
     </>

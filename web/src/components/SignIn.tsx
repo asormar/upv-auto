@@ -68,6 +68,11 @@ export function SignIn() {
     <>
       <div className="puerta__cabecera">
         <h1>{mode === "sign-in" ? "Inicia sesión" : "Crea tu cuenta"}</h1>
+        {/* T47: say what the product does before asking for anything. */}
+        <p>
+          upv-auto reserva por ti las horas de musculación del polideportivo de Vera cada sábado a las
+          10:01. Tú solo dejas tu cola de horas durante la semana.
+        </p>
         <p className="nota">
           {mode === "sign-in"
             ? "Usa el correo con el que te registraste."

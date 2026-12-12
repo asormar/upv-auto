@@ -18,7 +18,7 @@ Base: INVENTARIO.md (lo que existe hoy) y PRODUCT.md. Solo texto; el rediseño n
 7. Se va. El sábado recibe un correo con lo que se consiguió.
 
 ## Caminos secundarios
-- **Alta**: crear cuenta (correo y contraseña ≥ 6) → aviso de cuenta creada → credenciales de la UPV (se sellan en el navegador) → principal; el horario llega 1-2 min después por un refresco automático.
+- **Alta**: crear cuenta (correo y contraseña ≥ 6) → aviso de cuenta creada → credenciales de la UPV (se cifran en el navegador) → principal; el horario llega 1-2 min después por un refresco automático.
 - **Entrar**: correo y contraseña → (si faltan credenciales UPV, pedirlas) → principal.
 - **Actualizar la tabla**: botón → «Actualizando…» → el horario se recarga solo al terminar (o mensaje si está limitado o falla).
 - **Cambiar la contraseña de la UPV**: llave de la cabecera → diálogo → guardar → refresco automático.
@@ -29,7 +29,7 @@ Base: INVENTARIO.md (lo que existe hoy) y PRODUCT.md. Solo texto; el rediseño n
 - **Antes y durante el sábado**: desde 20 min antes, aviso de hasta cuándo cuentan los cambios; el minuto previo y hasta el cierre, «ya está en marcha».
 
 ## Estados que cada pantalla tiene que enseñar
-- **Puerta**: cargando · error de acceso o de alta (traducido) · sin conexión · cuenta creada · guardando credenciales («Sellando…»).
+- **Puerta**: cargando · error de acceso o de alta (traducido) · sin conexión · cuenta creada · guardando credenciales («Cifrando…»).
 - **Franjas**: cargando (esqueleto) · día sin grupos · festivo / horarios habituales · reservable · en la cola · inscrito esta semana («Reservar de nuevo») · llena · bloqueada por límite · «Inscribirse ya» (Próximamente) · guardando.
 - **Cola**: cargando (esqueleto) · vacía · con reservas y alternativas que ya venían guardadas · al límite · entrando y saliendo una fila · error al guardar (revierte).
 - **Cabecera**: conectado · actualizando · aviso de error o de refresco limitado.

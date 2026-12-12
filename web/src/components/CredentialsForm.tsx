@@ -57,8 +57,8 @@ export function CredentialsForm({
 
   const inDialog = onCancel !== undefined;
   const help = inDialog
-    ? "Se sellan en tu navegador antes de enviarse. Al guardarlas, volvemos a leer tu tabla de la UPV."
-    : "Las usamos para reservar por ti el sábado. Se sellan en tu navegador antes de enviarse: solo el proceso del sábado puede abrirlas.";
+    ? "Se cifran en tu navegador antes de enviarse. Al guardarlas volvemos a leer tu tabla de la UPV, y así comprobamos que funcionan."
+    : "Las usamos solo para leer tu tabla de la UPV y reservar por ti el sábado. Se cifran en tu navegador antes de enviarse y solo nuestros procesos automáticos pueden abrirlas. En un par de minutos comprobamos que funcionan; si la UPV las rechaza, te avisamos y no las volvemos a enviar hasta que las cambies.";
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -83,10 +83,10 @@ export function CredentialsForm({
       {!inDialog && (
         <div className="puerta__cabecera">
           <Heading id={headingId}>{title}</Heading>
-          <p className="nota">{help}</p>
+          <p>{help}</p>
         </div>
       )}
-      {inDialog && <p className="nota">{help}</p>}
+      {inDialog && <p>{help}</p>}
       <form className="credenciales-form" onSubmit={submit}>
         <div className="campo">
           <label className="campo__etiqueta" htmlFor={usernameId}>
@@ -149,7 +149,7 @@ export function CredentialsForm({
             </button>
           )}
           <button className="boton" type="submit" disabled={busy} aria-busy={busy}>
-            {busy ? "Sellando…" : submitLabel}
+            {busy ? "Cifrando…" : submitLabel}
           </button>
         </div>
       </form>

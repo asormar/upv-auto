@@ -13,7 +13,7 @@ body {
   font: var(--uso-letra-cuerpo-font-weight) var(--uso-letra-cuerpo-font-size)/var(--uso-letra-cuerpo-line-height) var(--uso-letra-cuerpo-font-family);
   font-variant-numeric: tabular-nums;
 }
-h1 { font: var(--uso-letra-t1-font-weight) var(--uso-letra-t1-font-size)/var(--uso-letra-t1-line-height) var(--uso-letra-t1-font-family); letter-spacing: var(--uso-letra-t1-letter-spacing); margin: 0; }
+h1 { text-wrap: balance; font: var(--uso-letra-t1-font-weight) var(--uso-letra-t1-font-size)/var(--uso-letra-t1-line-height) var(--uso-letra-t1-font-family); letter-spacing: var(--uso-letra-t1-letter-spacing); margin: 0; }
 h2 { font: var(--uso-letra-t2-font-weight) var(--uso-letra-t2-font-size)/var(--uso-letra-t2-line-height) var(--uso-letra-t2-font-family); letter-spacing: var(--uso-letra-t2-letter-spacing); margin: 0; }
 h3 { font: var(--uso-letra-t3-font-weight) var(--uso-letra-t3-font-size)/var(--uso-letra-t3-line-height) var(--uso-letra-t3-font-family); margin: 0; }
 .nota { margin: 0; font: var(--uso-letra-nota-font-weight) var(--uso-letra-nota-font-size)/var(--uso-letra-nota-line-height) var(--uso-letra-nota-font-family); color: var(--uso-texto-suave); }
@@ -54,7 +54,7 @@ h3 { font: var(--uso-letra-t3-font-weight) var(--uso-letra-t3-font-size)/var(--u
 .azulejo__estado { display: flex; align-items: center; gap: var(--base-espacio-2); font-size: var(--uso-letra-nota-font-size); }
 .azulejo__pip { width: var(--base-espacio-2); height: var(--base-espacio-2); border-radius: var(--base-radio-total); background: var(--componente-azulejo-libre-marca); }
 .azulejo--pocas .azulejo__pip { background: var(--componente-azulejo-pocas-marca); }
-.azulejo--lleno, .azulejo--cerrado { background: var(--componente-azulejo-lleno-fondo); border-color: var(--componente-azulejo-lleno-borde); color: var(--componente-azulejo-lleno-texto); cursor: not-allowed; }
+.azulejo--cerrado { background: var(--componente-azulejo-lleno-fondo); border-color: var(--componente-azulejo-lleno-borde); color: var(--componente-azulejo-lleno-texto); cursor: not-allowed; }
 .azulejo--en-cola { background: var(--componente-azulejo-en-cola-fondo); border-color: var(--componente-azulejo-en-cola-borde); color: var(--componente-azulejo-en-cola-texto); }
 .azulejo__orden { position: absolute; inset: calc(-1 * var(--base-espacio-2)) auto auto calc(-1 * var(--base-espacio-2));
   width: var(--base-espacio-5); height: var(--base-espacio-5); border-radius: var(--base-radio-total); display: grid; place-items: center;
@@ -132,7 +132,22 @@ button { font: inherit; }
 .barra-movil { position: fixed; inset: auto 0 0; z-index: 2; display: flex; align-items: center; gap: var(--base-espacio-3);
   padding: var(--base-espacio-3) var(--base-espacio-4) calc(var(--base-espacio-3) + env(safe-area-inset-bottom));
   background: var(--uso-superficie); border-top: var(--base-grosor-fino) solid var(--uso-borde); }
-.barra-movil__texto { display: grid; flex: 1; min-width: 0; }
+.barra-movil__texto { display: grid; flex: 1; min-width: 0; min-height: var(--base-medida-tactil); margin: calc(-1 * var(--base-espacio-2));
+  padding: var(--base-espacio-2); border: 0; border-radius: var(--base-radio-control); background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .barra-movil__texto:hover { background: var(--uso-superficie-suave); } }
+
+/* Aviso de lo que acabas de tocar (T44, T45): encima de la barra del móvil y
+   abajo en el centro en escritorio, donde está el pulgar o el puntero. */
+.nota-flotante { position: fixed; z-index: 3; left: var(--base-espacio-4); right: var(--base-espacio-4);
+  bottom: calc(var(--base-medida-tactil) + 2 * var(--base-espacio-3) + var(--base-espacio-2) + env(safe-area-inset-bottom));
+  display: flex; justify-content: center; pointer-events: none; }
+.nota-flotante__caja { pointer-events: auto; display: flex; align-items: center; gap: var(--base-espacio-3); max-width: 34rem;
+  box-shadow: var(--uso-sombra-dialogo); animation: nota-entra var(--base-duracion-normal) ease-out; }
+.nota-flotante__caja > span { flex: 1; }
+.nota-flotante__caja .boton { flex: none; }
+@keyframes nota-entra { from { opacity: 0; transform: translateY(var(--base-espacio-2)); } }
+.oculto-visual { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* Diálogos genéricos (los usarán T28 y T29): <dialog class="dialogo">. */
 dialog.dialogo { width: min(100% - var(--base-espacio-6), 34rem); max-height: min(100dvh - var(--base-espacio-6), 46rem); padding: 0; border: 0;
@@ -157,6 +172,7 @@ dialog.dialogo::backdrop { background: color-mix(in srgb, var(--uso-texto) 45%, 
   .pagina { grid-template-columns: minmax(0, 1fr) 22rem; padding-bottom: var(--base-espacio-7); align-items: start; }
   .cabeza, .pagina__aviso { grid-column: 1 / -1; }
   .barra-movil { display: none; }
+  .nota-flotante { bottom: var(--base-espacio-5); }
 }
 
 /* ---------- Reglas globales heredadas de la web anterior (pasadas a tokens) ---------- */

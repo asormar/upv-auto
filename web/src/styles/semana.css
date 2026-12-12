@@ -4,6 +4,9 @@
    y el selector .dias viven en base.css (sistema/piezas.md §4 y §8). */
 
 .dias__dia { flex: none; white-space: nowrap; }
+/* Aire entre las pastillas de los días y las horas: el número de prioridad
+   asoma 0,5rem por encima del primer azulejo y no debe tocar la pastilla. */
+.dias { margin-bottom: var(--base-espacio-5); }
 
 .semana { display: grid; gap: var(--base-espacio-4); }
 .dia { display: grid; gap: var(--base-espacio-3); align-content: start; }
@@ -14,7 +17,10 @@
 .dia__azulejos > .nota { grid-column: 1 / -1; }
 .azulejo--inscrito { border-color: var(--uso-texto); }
 .azulejo--guardando { opacity: 0.6; }
-.azulejo--bloqueado { cursor: not-allowed; }
+/* Cola llena (T44): las horas que no se pueden añadir se apagan; al tocarlas,
+   la nota flotante dice por qué. */
+.azulejo--bloqueado { background: var(--uso-desactivado-fondo); border-color: var(--uso-desactivado-fondo); color: var(--uso-desactivado-texto); cursor: not-allowed; }
+.azulejo--bloqueado .azulejo__pip { opacity: 0.6; }
 .azulejo__etiqueta { font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
 .leyenda { display: flex; flex-wrap: wrap; gap: var(--base-espacio-4); margin: 0; padding: 0; list-style: none; }
 .leyenda li { display: inline-flex; align-items: center; gap: var(--base-espacio-2); }
@@ -33,7 +39,7 @@
 .dia__sub { display: inline-flex; align-items: center; gap: var(--base-espacio-1); }
 .info { position: relative; display: inline-flex; }
 .info__boton { position: relative; width: var(--base-espacio-5); height: var(--base-espacio-5); padding: 0; border: 0;
-  border-radius: var(--base-radio-total); background: var(--uso-acento); color: var(--uso-sobre-en-cola); cursor: help;
+  border-radius: var(--base-radio-total); background: var(--uso-acento); color: var(--uso-sobre-acento); cursor: help;
   font: var(--base-peso-fuerte) var(--uso-letra-nota-font-size)/1 var(--base-fuente-texto); }
 .info__boton::after { content: ""; position: absolute; inset: calc(-1 * var(--base-espacio-3)); }
 .info__globo { position: absolute; top: calc(100% + var(--base-espacio-2)); right: calc(-1 * var(--base-espacio-2)); z-index: 5;
@@ -47,7 +53,6 @@
 .info:hover .info__globo, .info__boton:focus-visible + .info__globo, .info__boton[aria-expanded="true"] + .info__globo {
   opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 
-/* Lleno esta semana pero reservable para la siguiente: se puede pulsar. */
-.azulejo--encolable { cursor: pointer; }
-.azulejo--encolable:hover { border-color: var(--uso-texto); }
-.azulejo--encolable.azulejo--bloqueado { cursor: not-allowed; }
+/* Llena esta semana pero reservable para la siguiente (T43): azulejo normal con
+   la marca hueca; el gris queda para lo que no se puede pedir. */
+.azulejo__pip--hueco { background: transparent; box-shadow: inset 0 0 0 calc(2 * var(--base-grosor-fino)) var(--uso-texto-suave); }

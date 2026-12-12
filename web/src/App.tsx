@@ -15,6 +15,7 @@ import {
 import { useFriends } from "./api/useFriends";
 import { useRefreshStatus } from "./api/useRefreshStatus";
 import { DayRail } from "./components/DayRail";
+import { MOTIVO_LIMITE_ID } from "./components/Azulejo";
 import { FriendsButton } from "./components/FriendsButton";
 import { FriendsLive } from "./components/FriendsLive";
 import { FriendsWeek } from "./components/FriendsWeek";
@@ -59,6 +60,13 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [justAdded, setJustAdded] = useState(false);
   const [justRemoved, setJustRemoved] = useState(false);
+  // Feedback for the tile just tapped, next to the bottom bar (T44, T45): a
+  // blocked tile says why, and a failed save says so where the thumb is, with
+  // a retry, instead of only reverting.
+  const [nota, setNota] = useState<
+    { kind: "limite"; text: string } | { kind: "error"; text: string; retry: () => void } | null
+  >(null);
+  const notaTimer = useRef<number | undefined>(undefined);
   // Replacing already-stored UPV credentials (mistyped, or changed at the
   // university): without this the credentials form is only ever reachable
   // once, right after signing up.
@@ -185,6 +193,8 @@ export default function App() {
     latestLoad.current += 1;
     setBusy(true);
     setError(null);
+    window.clearTimeout(notaTimer.current);
+    setNota(null);
     const previousConfig = config;
     const previousSchedule = schedule;
     if (config) setConfig({ ...config, bookings: next });
@@ -214,7 +224,12 @@ export default function App() {
       if (ticket !== latestSave.current) return;
       setConfig(previousConfig);
       setSchedule(previousSchedule);
-      setError(cause instanceof Error ? cause.message : String(cause));
+      const motivo = cause instanceof Error ? cause.message : String(cause);
+      setNota({
+        kind: "error",
+        text: `${added ? "No se ha añadido" : "No se ha quitado"} la hora. ${motivo}`,
+        retry: () => void save(next, added),
+      });
     } finally {
       if (ticket === latestSave.current) setBusy(false);
     }
@@ -260,6 +275,17 @@ export default function App() {
   const day = days[dayIndex];
   const limits = schedule?.limits;
   const limitReached = limits ? limits.queued >= limits.max_per_activity : false;
+  const limitMax = limits?.max_per_activity ?? 6;
+  const motivoLimite = `Tienes ${limitMax} de ${limitMax} horas en tu cola: quita una para añadir otra.`;
+  const showBlocked = () => {
+    window.clearTimeout(notaTimer.current);
+    setNota({ kind: "limite", text: motivoLimite });
+    notaTimer.current = window.setTimeout(() => setNota(null), 5000);
+  };
+  const goToQueue = () => {
+    setNota(null);
+    document.getElementById("t-cola")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const nextRun = config ? (
     <NextRun
       weekday={config.window.weekday}
@@ -394,7 +420,11 @@ export default function App() {
           <RunNotice phase={phase} timeZone={timeZone} />
         </div>
 
-        <section aria-label="Horas de la semana que viene">
+        <section aria-labelledby="t-semana">
+          {/* T49: the days are h3; this keeps the outline h1 → h2 → h3. */}
+          <h2 id="t-semana" className="oculto-visual">
+            Horas de la semana que viene
+          </h2>
           <WeekBar
             days={days}
             activeIndex={dayIndex}
@@ -415,6 +445,7 @@ export default function App() {
                   limitReached={limitReached}
                   limitMax={limits?.max_per_activity}
                   onToggle={toggleSlot}
+                  onBlocked={showBlocked}
                 />
               ))}
             </div>
@@ -435,8 +466,12 @@ export default function App() {
               Pocas plazas
             </li>
             <li>
+              <span className="azulejo__pip azulejo__pip--hueco" />
+              Llena esta semana (se puede pedir)
+            </li>
+            <li>
               <span className="muestra-color" style={{ background: "var(--uso-lleno-fondo)" }} />
-              Lleno o festivo
+              Festivo
             </li>
             <li>
               <span
@@ -470,17 +505,38 @@ export default function App() {
         )}
       </main>
 
+      <p id={MOTIVO_LIMITE_ID} className="oculto-visual">
+        {motivoLimite}
+      </p>
+      <div className="nota-flotante" role={nota?.kind === "error" ? "alert" : "status"}>
+        {nota && (
+          <div className={`aviso ${nota.kind === "error" ? "aviso--error" : "aviso--atencion"} nota-flotante__caja`}>
+            <span>{nota.text}</span>
+            {nota.kind === "error" ? (
+              <button className="boton boton--secundario" type="button" onClick={nota.retry}>
+                Reintentar
+              </button>
+            ) : (
+              <button className="boton boton--secundario" type="button" onClick={goToQueue}>
+                Ver tu cola
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       <div className="barra-movil" role="region" aria-label="Resumen">
-        <span className="barra-movil__texto">
+        {/* T46: the bar's main action is the queue (step 6 of the main path),
+            not the rate-limited refresh. */}
+        <button className="barra-movil__texto" type="button" onClick={goToQueue}>
           <strong>
             {/* 8 · The count rolls to its new value. */}
-            <NumberFlow value={bookings.length} />{" "}
-            {bookings.length === 1 ? "hora en tu cola" : "horas en tu cola"}
+            <NumberFlow value={bookings.length} /> de {limitMax} en tu cola
+            <span aria-hidden="true"> ›</span>
           </strong>
           <span className="nota">{nextRun}</span>
-        </span>
+        </button>
         <button
-          className="boton"
+          className="boton boton--secundario"
           type="button"
           onClick={refresh}
           disabled={refreshing}

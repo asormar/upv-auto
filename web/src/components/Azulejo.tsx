@@ -11,7 +11,12 @@ interface Props {
   /** The day's usual groups stand in for the table's: places open on Saturday. */
   typical?: boolean;
   onToggle: (slot: Slot) => void;
+  /** A blocked tile was tapped: the page explains why next to the bottom bar (T44). */
+  onBlocked?: () => void;
 }
+
+/** Id of the hidden sentence that says why tiles are blocked (rendered by App). */
+export const MOTIVO_LIMITE_ID = "motivo-limite";
 
 function placesText(n: number): string {
   return `${n} ${n === 1 ? "plaza" : "plazas"}`;
@@ -23,7 +28,7 @@ function placesText(n: number): string {
  * in your queue, alternative, full this week (still queueable: the queue books
  * next week), then addable (free / few / already enrolled / no open window yet).
  */
-export function Azulejo({ slot, dayLabel, busy, limitReached, limitMax, typical, onToggle }: Props) {
+export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle, onBlocked }: Props) {
   const hora = slot.time.split("-")[0] ?? "";
   const fecha = `${dayLabel} a las ${hora}`;
   const saving = busy ? " azulejo--guardando" : "";
@@ -80,26 +85,28 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, limitMax, typical,
   if (full) {
     // The UPV table is this week's; the queue books next week's. A group full
     // now may well have places on Saturday, so it stays queueable (as before
-    // the redesign); the clay tile only says how popular it is this week.
+    // the redesign). It looks like any addable tile, with a hollow pip: grey
+    // is kept for what can't be booked (holidays), so "full" never reads as
+    // "off" (UX review 2026-12-12, T43).
     return (
       <button
-        className={`azulejo azulejo--lleno azulejo--encolable${blockedFull ? " azulejo--bloqueado" : ""}${saving}`}
+        className={`azulejo azulejo--llena${blockedFull ? " azulejo--bloqueado" : ""}${saving}`}
         type="button"
-        aria-label={`Añadir a tu cola: ${fecha}, lleno ahora mismo esta semana`}
+        aria-label={`Añadir a tu cola: ${fecha}, llena esta semana; para la que viene puede haber plazas`}
         aria-disabled={blockedFull || undefined}
         aria-busy={busyAttr}
-        title={
-          blockedFull
-            ? `Has llegado al máximo de ${limitMax ?? 6} horas de Musculación: quita una para añadir otra.`
-            : undefined
-        }
+        aria-describedby={blockedFull ? MOTIVO_LIMITE_ID : undefined}
         onClick={() => {
-          if (busy || blockedFull) return;
-          onToggle(slot);
+          if (busy) return;
+          if (blockedFull) onBlocked?.();
+          else onToggle(slot);
         }}
       >
         <span className="azulejo__hora">{hora}</span>
-        <span className="azulejo__estado">Lleno ahora mismo</span>
+        <span className="azulejo__estado">
+          <i className="azulejo__pip azulejo__pip--hueco" />
+          Llena esta semana
+        </span>
       </button>
     );
   }
@@ -132,14 +139,11 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, limitMax, typical,
       aria-label={label}
       aria-disabled={blocked || undefined}
       aria-busy={busyAttr}
-      title={
-        blocked
-          ? `Has llegado al máximo de ${limitMax ?? 6} horas de Musculación: quita una para añadir otra.`
-          : undefined
-      }
+      aria-describedby={blocked ? MOTIVO_LIMITE_ID : undefined}
       onClick={() => {
-        if (busy || blocked) return;
-        onToggle(slot);
+        if (busy) return;
+        if (blocked) onBlocked?.();
+        else onToggle(slot);
       }}
     >
       <span className="azulejo__hora">{hora}</span>

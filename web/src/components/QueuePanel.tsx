@@ -59,8 +59,10 @@ export function QueuePanel({
         )}
         {n > 0 && (
           <p className="nota cola-resumen">
-            {n === 1 ? "Se reservará 1 hora." : `Se reservarán ${n} horas.`}
-            {emailNotifications ? " Te avisamos por correo del resultado." : ""}
+            {n === 1
+              ? "El sábado intentamos reservar esta hora."
+              : `El sábado intentamos reservar estas ${n} horas, en el orden de tu cola.`}
+            {emailNotifications ? " Te avisamos por correo de cuáles consigues." : ""}
           </p>
         )}
       </section>
