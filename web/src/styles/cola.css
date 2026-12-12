@@ -1,4 +1,4 @@
-/* T27: panel lateral de la cola. De maqueta/plantilla.html (función lateral()
+/* T27: panel lateral (cuenta atrás, tus horas del sábado y amigos). De maqueta/plantilla.html (función lateral()
    y CSS .lateral, .cuenta, .friso-mini, .limite, .cola, .amigos-semana,
    .tramo), con los valores de las variables del sistema. Lo común (tarjeta,
    aviso, botón, nota) vive en base.css; aquí solo lo propio del panel. */
@@ -26,16 +26,25 @@
 .friso-mini i { height: var(--base-espacio-5); border-radius: var(--base-radio-azulejo); background: var(--uso-superficie-suave); border: var(--base-grosor-fino) solid var(--uso-borde); }
 .friso-mini i.lleno { background: var(--uso-en-cola); border-color: var(--uso-en-cola); }
 .cola-resumen { margin-top: var(--base-espacio-3); }
+/* El aviso del límite va dentro de la tarjeta: texto con su icono de color,
+   sin caja propia (una caja dentro de otra, detector 2026-12-12). */
+.lateral .tarjeta > .aviso { padding: 0; border: 0; background: transparent; font-weight: var(--base-peso-fuerte); }
 
-/* ===== Tu cola ===== */
+/* ===== Tus horas del sábado (T53: sin orden, sin números) ===== */
+.horas-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: var(--base-espacio-3); margin-bottom: var(--base-espacio-3); }
+.lateral .horas-cabeza h2 { margin-bottom: 0; }
+.guardado { color: var(--uso-texto-suave); white-space: nowrap; }
+.guardado--saved { color: var(--uso-plazas); font-weight: var(--base-peso-fuerte); }
 .cola { list-style: none; margin: 0; padding: 0; display: grid; }
 .cola li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--base-espacio-3); align-items: center;
   padding: var(--base-espacio-3) 0; border-top: var(--base-grosor-fino) solid var(--uso-borde); }
 .cola li:first-child { border-top: 0; }
-.cola__n { width: var(--base-espacio-6); height: var(--base-espacio-6); border-radius: var(--base-radio-azulejo);
-  /* En oscuro el acento es claro: el texto va sobre la tinta «en cola» con su
-     variable propia, nunca blanco fijo (DS-COLOR-03 / contraste). */
-  background: var(--uso-en-cola); color: var(--uso-sobre-en-cola); display: grid; place-items: center; font-weight: var(--base-peso-fuerte); }
+.cola__punto { width: var(--base-espacio-3); height: var(--base-espacio-3); border-radius: var(--base-radio-total); background: var(--uso-en-cola); }
+.cola__plan { justify-self: start; min-height: var(--base-medida-tactil); margin: calc(-1 * var(--base-espacio-3)) 0; padding: 0;
+  border: 0; background: transparent; color: var(--uso-acento); font: inherit; font-size: var(--uso-letra-nota-font-size);
+  font-weight: var(--base-peso-fuerte); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cola__plan:hover { color: var(--uso-acento-hover); }
+.cola__plan:disabled { color: var(--uso-texto-suave); cursor: default; }
 .cola__texto { display: grid; min-width: 0; }
 .cola__quitar { min-height: var(--base-medida-tactil); }
 .vacio { color: var(--uso-texto-suave); margin: 0; }

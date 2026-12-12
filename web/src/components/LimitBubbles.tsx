@@ -30,7 +30,7 @@ export function LimitBubbles({ label, used, max, tiles = false }: Props) {
           className="friso-mini"
           style={{ "--n": max } as CSSProperties}
           role="img"
-          aria-label={`${label}: ${used} de ${max} horas en tu cola, quedan ${left}`}
+          aria-label={`${label}: ${used} de ${max} horas elegidas, quedan ${left}`}
         >
           {Array.from({ length: max }, (_, index) => (
             <i key={index} className={index < used ? "lleno" : undefined} />

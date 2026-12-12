@@ -27,3 +27,22 @@ Base: INVENTARIO.md §2. Todo lo que no aparece aquí se queda tal cual. Decisi�
 | 21 | Otros errores crudos de Supabase (configuración, horario, perfil, foto) | Mensaje del servidor en inglés | Una frase en español por caso, con qué hacer | D6 |
 
 Se mantienen literalmente: acceso y alta, etiquetas de campos, «Cifrando…» (antes «Sellando…», T47), «Cambiar tus credenciales», «Guardar y actualizar», avisos del sábado («Los cambios hasta las… cuentan para la reserva de hoy.», «La reserva de hoy ya está en marcha…»), festivos, solicitudes («Aceptar», «Rechazar»), «Eliminar» → «Sí, eliminar», perfil («Tu foto», «Tu alias», «Tus amigos ven tu foto y tu alias.») y los errores ya traducidos de la API.
+
+## Sin cola (T53, 2026-12-12, aprobado por el usuario)
+La web ya no habla de cola ni de orden: el sábado se intentan todas las horas elegidas a la vez (por dentro, en el orden en que se eligieron). Sustituye a las filas 3, 4 (nota), 5, 9, 10, 17 y 20 donde digan «cola».
+
+| Dónde | Texto |
+|---|---|
+| Panel | «Tus horas del sábado»; vacío: «Aún no has elegido ninguna hora. Toca una para añadirla.» |
+| Resumen | «El sábado intentamos reservar esta hora.» / «…estas N horas a la vez.» + «Te avisamos por correo de cuáles consigues.» |
+| Cada hora | «Mar 22 · 13:30-14:30», «Si está llena: Mié 23 · 13:30» o «Añadir plan B», y «Quitar» |
+| Elegir plan B | «Toca la hora que probamos si **Lun 21 · 07:35** está llena.» y «Cancelar»; azulejo «Plan B de las 07:35» (mismo día) o «Plan B de Lun 07:35» |
+| Azulejo | «Elegida»; «Ya la tienes»; lector: «Elegir: …», «Plan B: …», «Quitar: …», «Quitar el plan B: …» |
+| Quitar | «Has quitado **Mar 22 · 13:30**.» con «Deshacer» (6 s) y ✕ |
+| Límite | nota «Ya tienes 6 de 6 horas elegidas. Quita una para añadir otra.» con «Ver tus horas» y ✕ |
+| Guardado | «Guardando…» y «✓ Guardado» (en la barra del móvil y junto al título del panel) |
+| Barra móvil | «N de 6 elegidas ›» |
+| Pastilla de día | «2 elegidas» |
+| Leyenda | «Elegida» |
+| Entrada | «Tú solo eliges tus horas durante la semana.» |
+| Eliminar cuenta | «Se borrarán tu cuenta, tus credenciales de la UPV, tus horas y tus amigos. No se puede deshacer.» |

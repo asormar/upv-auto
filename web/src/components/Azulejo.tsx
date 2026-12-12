@@ -13,6 +13,10 @@ interface Props {
   onToggle: (slot: Slot) => void;
   /** A blocked tile was tapped: the page explains why next to the bottom bar (T44). */
   onBlocked?: () => void;
+  /** For a plan B tile, the hour it stands in for («Lun 21 · 07:35», T53). */
+  planDe?: string;
+  /** Choosing a plan B: tiles read «Plan B: …» to a screen reader (T53). */
+  choosingPlan?: boolean;
 }
 
 /** Id of the hidden sentence that says why tiles are blocked (rendered by App). */
@@ -25,12 +29,25 @@ function placesText(n: number): string {
 /**
  * One hour as an azulejo (sistema/piezas.md §4, maqueta `azulejo()`):
  * the whole tile is the button. Branch order mirrors the mockup —
- * in your queue, alternative, full this week (still queueable: the queue books
- * next week), then addable (free / few / already enrolled / no open window yet).
+ * chosen, plan B, full this week (still choosable: Saturday books next
+ * week), then addable (free / few / already enrolled / no open window yet).
+ * There is no queue order on screen (T53): Saturday tries every chosen hour
+ * at once.
  */
-export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle, onBlocked }: Props) {
+export function Azulejo({
+  slot,
+  dayLabel,
+  busy,
+  limitReached,
+  typical,
+  onToggle,
+  onBlocked,
+  planDe,
+  choosingPlan,
+}: Props) {
   const hora = slot.time.split("-")[0] ?? "";
   const fecha = `${dayLabel} a las ${hora}`;
+  const add = choosingPlan ? "Plan B" : "Elegir";
   const saving = busy ? " azulejo--guardando" : "";
   const busyAttr = busy || undefined;
 
@@ -41,22 +58,13 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle,
         type="button"
         aria-pressed="true"
         aria-busy={busyAttr}
-        aria-label={
-          slot.priority !== null
-            ? `Quitar de tu cola el ${fecha}, puesto ${slot.priority}`
-            : `Quitar de tu cola el ${fecha}`
-        }
+        aria-label={`Quitar: ${fecha}`}
         onClick={() => {
           if (!busy) onToggle(slot);
         }}
       >
-        {slot.priority !== null && (
-          <span className="azulejo__orden" aria-hidden="true">
-            {slot.priority}
-          </span>
-        )}
         <span className="azulejo__hora">{hora}</span>
-        <span className="azulejo__estado">En tu cola</span>
+        <span className="azulejo__estado">Elegida</span>
       </button>
     );
   }
@@ -64,17 +72,17 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle,
   if (slot.queued && slot.is_alternative) {
     return (
       <button
-        className={`azulejo azulejo--en-cola${saving}`}
+        className={`azulejo azulejo--plan-b${saving}`}
         type="button"
         aria-pressed="true"
         aria-busy={busyAttr}
-        aria-label={`Alternativa de la reserva ${slot.priority ?? ""}, ${fecha}. Quitar`}
+        aria-label={`Quitar el plan B: ${fecha}${planDe ? `, plan B de ${planDe}` : ""}`}
         onClick={() => {
           if (!busy) onToggle(slot);
         }}
       >
         <span className="azulejo__hora">{hora}</span>
-        <span className="azulejo__estado">Alternativa de la {slot.priority ?? ""}</span>
+        <span className="azulejo__estado">{planDe ? `Plan B de ${planDe}` : "Plan B"}</span>
       </button>
     );
   }
@@ -83,8 +91,8 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle,
   const full = slot.state === "FULL" || (slot.state !== "ENROLLED" && places === 0);
   const blockedFull = limitReached;
   if (full) {
-    // The UPV table is this week's; the queue books next week's. A group full
-    // now may well have places on Saturday, so it stays queueable (as before
+    // The UPV table is this week's; Saturday books next week's. A group full
+    // now may well have places on Saturday, so it stays choosable (as before
     // the redesign). It looks like any addable tile, with a hollow pip: grey
     // is kept for what can't be booked (holidays), so "full" never reads as
     // "off" (UX review 2026-12-12, T43).
@@ -92,7 +100,7 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle,
       <button
         className={`azulejo azulejo--llena${blockedFull ? " azulejo--bloqueado" : ""}${saving}`}
         type="button"
-        aria-label={`Añadir a tu cola: ${fecha}, llena esta semana; para la que viene puede haber plazas`}
+        aria-label={`${add}: ${fecha}, llena esta semana; para la que viene puede haber plazas`}
         aria-disabled={blockedFull || undefined}
         aria-busy={busyAttr}
         aria-describedby={blockedFull ? MOTIVO_LIMITE_ID : undefined}
@@ -127,10 +135,10 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle,
   const label = enrolled
     ? `Reservar de nuevo para la semana que viene: ${fecha}, ya la tienes esta semana`
     : places !== null
-      ? `Añadir a tu cola: ${fecha}, ${placesText(places)}`
+      ? `${add}: ${fecha}, ${placesText(places)}`
       : typical
-        ? `Añadir a tu cola: ${fecha}, horario habitual, plazas el sábado`
-        : `Añadir a tu cola: ${fecha}, sin plazo abierto`;
+        ? `${add}: ${fecha}, horario habitual, plazas el sábado`
+        : `${add}: ${fecha}, sin plazo abierto`;
 
   return (
     <button
@@ -148,7 +156,7 @@ export function Azulejo({ slot, dayLabel, busy, limitReached, typical, onToggle,
     >
       <span className="azulejo__hora">{hora}</span>
       {enrolled ? (
-        <span className="azulejo__etiqueta">Ya la tienes esta semana</span>
+        <span className="azulejo__etiqueta">Ya la tienes</span>
       ) : places !== null ? (
         <span className="azulejo__estado">
           <i className="azulejo__pip" />

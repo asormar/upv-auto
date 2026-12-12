@@ -71,7 +71,7 @@ export function SignIn() {
         {/* T47: say what the product does before asking for anything. */}
         <p>
           upv-auto reserva por ti las horas de musculación del polideportivo de Vera cada sábado a las
-          10:01. Tú solo dejas tu cola de horas durante la semana.
+          10:01. Tú solo eliges tus horas durante la semana.
         </p>
         <p className="nota">
           {mode === "sign-in"

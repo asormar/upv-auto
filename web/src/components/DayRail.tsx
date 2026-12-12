@@ -17,12 +17,16 @@ interface Props {
   limitMax?: number;
   onToggle: (slot: Slot) => void;
   onBlocked?: () => void;
+  /** Plan B code → the hour it stands in for («Lun 21 · 07:35», T53). */
+  planDe?: (code: string) => string | undefined;
+  /** Choosing a plan B (T53). */
+  choosingPlan?: boolean;
 }
 
 function subtitle(day: Day): string {
   if (day.closed) return "Festivo";
   const mine = queuedCount(day);
-  if (mine > 0) return `${mine} en tu cola`;
+  if (mine > 0) return `${mine} ${mine === 1 ? "elegida" : "elegidas"}`;
   if (day.typical) return "Habitual";
   if (day.slots.length === 0) return "Sin datos";
   return `${day.slots.length} ${day.slots.length === 1 ? "hora" : "horas"}`;
@@ -48,6 +52,8 @@ export function DayRail({
   limitMax,
   onToggle,
   onBlocked,
+  planDe,
+  choosingPlan,
 }: Props) {
   const titleId = `dia-${index}`;
   const closedNote = day.closed ? (
@@ -70,6 +76,8 @@ export function DayRail({
           typical={day.typical}
           onToggle={onToggle}
           onBlocked={onBlocked}
+          planDe={slot.is_alternative ? planDe?.(slot.code) : undefined}
+          choosingPlan={choosingPlan}
         />
       ))}
     </>

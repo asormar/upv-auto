@@ -56,9 +56,6 @@ h3 { font: var(--uso-letra-t3-font-weight) var(--uso-letra-t3-font-size)/var(--u
 .azulejo--pocas .azulejo__pip { background: var(--componente-azulejo-pocas-marca); }
 .azulejo--cerrado { background: var(--componente-azulejo-lleno-fondo); border-color: var(--componente-azulejo-lleno-borde); color: var(--componente-azulejo-lleno-texto); cursor: not-allowed; }
 .azulejo--en-cola { background: var(--componente-azulejo-en-cola-fondo); border-color: var(--componente-azulejo-en-cola-borde); color: var(--componente-azulejo-en-cola-texto); }
-.azulejo__orden { position: absolute; inset: calc(-1 * var(--base-espacio-2)) auto auto calc(-1 * var(--base-espacio-2));
-  width: var(--base-espacio-5); height: var(--base-espacio-5); border-radius: var(--base-radio-total); display: grid; place-items: center;
-  background: var(--uso-texto); color: var(--uso-superficie); font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
 
 /* ===== 5. Campo · DS-CAMPO-01 (sistema/piezas.md §5) ===== */
 .campo { display: grid; gap: var(--base-espacio-1); }
@@ -146,6 +143,8 @@ button { font: inherit; }
   box-shadow: var(--uso-sombra-dialogo); animation: nota-entra var(--base-duracion-normal) ease-out; }
 .nota-flotante__caja > span { flex: 1; }
 .nota-flotante__caja .boton { flex: none; }
+/* T53: la nota se cierra con ✕; el botón no la ensancha. */
+.nota-flotante__caja .nota-flotante__cerrar { flex: none; margin: calc(-1 * var(--base-espacio-2)) calc(-1 * var(--base-espacio-2)) calc(-1 * var(--base-espacio-2)) 0; color: inherit; }
 @keyframes nota-entra { from { opacity: 0; transform: translateY(var(--base-espacio-2)); } }
 
 /* Diálogos genéricos (los usarán T28 y T29): <dialog class="dialogo">. */
@@ -172,6 +171,9 @@ dialog.dialogo::backdrop { background: color-mix(in srgb, var(--uso-texto) 45%, 
   .cabeza, .pagina__aviso { grid-column: 1 / -1; }
   .barra-movil { display: none; }
   .nota-flotante { bottom: var(--base-espacio-5); }
+  /* T53 (F12): el panel se queda a la vista al bajar por las horas; si es más
+     alto que la ventana, se desplaza por dentro. */
+  .lateral { position: sticky; top: var(--base-espacio-4); max-height: calc(100dvh - 2 * var(--base-espacio-4)); overflow-y: auto; overscroll-behavior: contain; }
 }
 
 /* ---------- Reglas globales heredadas de la web anterior (pasadas a tokens) ---------- */

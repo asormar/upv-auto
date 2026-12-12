@@ -211,7 +211,7 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
         {confirmingAccount ? (
           <>
             <p className="aviso aviso--error" role="alert">
-              Se borrarán tu cuenta, tus credenciales de la UPV, tu cola y tus amigos. No se puede
+              Se borrarán tu cuenta, tus credenciales de la UPV, tus horas y tus amigos. No se puede
               deshacer.
             </p>
             <div className="fila">

@@ -4,8 +4,7 @@
    y el selector .dias viven en base.css (sistema/piezas.md §4 y §8). */
 
 .dias__dia { flex: none; white-space: nowrap; }
-/* Aire entre las pastillas de los días y las horas: el número de prioridad
-   asoma 0,5rem por encima del primer azulejo y no debe tocar la pastilla. */
+/* Aire entre las pastillas de los días y las horas. */
 .dias { margin-bottom: var(--base-espacio-5); }
 
 .semana { display: grid; gap: var(--base-espacio-4); }
@@ -17,11 +16,16 @@
 .dia__azulejos > .nota { grid-column: 1 / -1; }
 .azulejo--inscrito { border-color: var(--uso-texto); }
 .azulejo--guardando { opacity: 0.6; }
-/* Cola llena (T44): las horas que no se pueden añadir se apagan; al tocarlas,
+/* Límite de 6 (T44): las horas que no se pueden añadir se apagan; al tocarlas,
    la nota flotante dice por qué. */
 .azulejo--bloqueado { background: var(--uso-desactivado-fondo); border-color: var(--uso-desactivado-fondo); color: var(--uso-desactivado-texto); cursor: not-allowed; }
 .azulejo--bloqueado .azulejo__pip { opacity: 0.6; }
 .azulejo__etiqueta { font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
+/* Plan B (T53): la hora que probamos si la elegida está llena. Borde
+   discontinuo del acento, sin relleno: es una opción, no una reserva. */
+.azulejo--plan-b { border: var(--base-grosor-grueso) dashed var(--uso-acento); }
+.azulejo--plan-b .azulejo__estado { color: var(--uso-acento); font-weight: var(--base-peso-fuerte); }
+.azulejo--plan-b:hover { border-color: var(--uso-acento-hover); }
 .leyenda { display: flex; flex-wrap: wrap; gap: var(--base-espacio-2) var(--base-espacio-5); margin: var(--base-espacio-5) 0 0; padding: 0; list-style: none; }
 .leyenda li { display: inline-flex; align-items: center; gap: var(--base-espacio-2); }
 .muestra-color { width: var(--base-espacio-2); height: var(--base-espacio-2); border-radius: var(--base-radio-total); border: var(--base-grosor-fino) solid var(--uso-borde); }
@@ -56,3 +60,8 @@
 /* Llena esta semana pero reservable para la siguiente (T43): azulejo normal con
    la marca hueca; el gris queda para lo que no se puede pedir. */
 .azulejo__pip--hueco { background: transparent; box-shadow: inset 0 0 0 calc(2 * var(--base-grosor-fino)) var(--uso-texto-suave); }
+
+/* Eligiendo plan B (T53): aviso sobre las horas con «Cancelar». */
+.plan-b { display: flex; align-items: center; gap: var(--base-espacio-3); margin: 0 0 var(--base-espacio-4); scroll-margin-top: var(--base-espacio-4); }
+.plan-b > span { flex: 1; }
+.plan-b .boton { flex: none; }

@@ -1,43 +1,49 @@
 import type { ReactNode } from "react";
-import type { Booking, Day, Limits } from "../api";
+import type { Booking, Limits } from "../api";
 import { LimitBubbles } from "./LimitBubbles";
+
+/** What the last change to the hours is doing, for «Guardando…» / «✓ Guardado» (T53). */
+export type SaveState = "idle" | "saving" | "saved";
 
 interface Props {
   bookings: Booking[];
-  days: Day[];
+  /** «Mar 22 · 13:30-14:30» for a group code (or the code when it is not in the table). */
+  label: (code: string) => string;
+  /** «Mar 22 · 13:30»: the plan B line names only the start. */
+  shortLabel: (code: string) => string;
   limits: Limits;
   nextRun: ReactNode;
-  /** Where the user's friends have booked; sits below the queue. */
+  /** Where the user's friends have booked; sits below the hours. */
   friends?: ReactNode;
   busy: boolean;
+  saveState: SaveState;
   emailNotifications: boolean;
   justAdded: boolean;
   justRemoved: boolean;
   onRemove: (groupCode: string) => void;
-}
-
-/** Where a group sits in the week, for showing "Martes · 12:30-13:30". */
-function locate(days: Day[], code: string): string {
-  for (const day of days) {
-    const slot = day.slots.find((candidate) => candidate.code === code);
-    if (slot) return `${day.name} · ${slot.time}`;
-  }
-  return code;
+  /** Start choosing the plan B of a chosen hour (T53). */
+  onPlanB: (groupCode: string) => void;
 }
 
 /**
  * The side panel (maqueta, función lateral()): the countdown card with the
- * limits, then the queue itself, then the friends' week.
+ * limits, then the hours chosen for Saturday, then the friends' week.
+ *
+ * No queue and no order on screen (T53, the user's call): Saturday tries
+ * every chosen hour at once, so the list has no numbers and no reordering.
  */
 export function QueuePanel({
   bookings,
-  days,
+  label,
+  shortLabel,
   limits,
   nextRun,
   friends,
   busy,
+  saveState,
   emailNotifications,
   onRemove,
+  onPlanB,
 }: Props) {
   const n = bookings.length;
   const activityLabel = limits.max_per_activity === 6 ? "Musculación" : "Esta actividad";
@@ -61,46 +67,56 @@ export function QueuePanel({
           <p className="nota cola-resumen">
             {n === 1
               ? "El sábado intentamos reservar esta hora."
-              : `El sábado intentamos reservar estas ${n} horas, en el orden de tu cola.`}
+              : `El sábado intentamos reservar estas ${n} horas a la vez.`}
             {emailNotifications ? " Te avisamos por correo de cuáles consigues." : ""}
           </p>
         )}
       </section>
 
-      <section className="tarjeta" aria-labelledby="t-cola">
-        <h2 id="t-cola">Tu cola</h2>
+      <section className="tarjeta" aria-labelledby="t-horas">
+        <div className="horas-cabeza">
+          <h2 id="t-horas">Tus horas del sábado</h2>
+          <span className={`nota guardado guardado--${saveState}`} role="status">
+            {saveState === "saving" ? "Guardando…" : saveState === "saved" ? "✓ Guardado" : ""}
+          </span>
+        </div>
         {n > 0 ? (
-          <ol className="cola">
-            {bookings.map((booking, index) => (
+          <ul className="cola">
+            {bookings.map((booking) => (
               <li key={booking.group_code}>
-                <span className="cola__n" aria-hidden="true">
-                  {index + 1}
-                </span>
+                <span className="cola__punto" aria-hidden="true" />
                 <span className="cola__texto">
-                  <strong>{locate(days, booking.group_code)}</strong>
-                  <span className="nota">
-                    {booking.group_code}
-                    {booking.alternatives.length > 0
-                      ? ` · si está completo: ${booking.alternatives
-                          .map((code) => locate(days, code))
-                          .join(", ")}`
-                      : ""}
-                  </span>
+                  <strong>{label(booking.group_code)}</strong>
+                  {booking.alternatives.length > 0 ? (
+                    <span className="nota">
+                      Si está llena: {booking.alternatives.map(shortLabel).join(", ")}
+                    </span>
+                  ) : (
+                    <button
+                      className="cola__plan"
+                      type="button"
+                      onClick={() => onPlanB(booking.group_code)}
+                      disabled={busy}
+                      aria-label={`Añadir plan B a ${label(booking.group_code)}`}
+                    >
+                      Añadir plan B
+                    </button>
+                  )}
                 </span>
                 <button
                   className="boton boton--secundario cola__quitar"
                   type="button"
                   onClick={() => onRemove(booking.group_code)}
                   disabled={busy}
-                  aria-label={`Quitar ${locate(days, booking.group_code)} de tu cola`}
+                  aria-label={`Quitar ${label(booking.group_code)}`}
                 >
                   Quitar
                 </button>
               </li>
             ))}
-          </ol>
+          </ul>
         ) : (
-          <p className="vacio">Aún no hay nada en tu cola. Toca una hora para añadirla.</p>
+          <p className="vacio">Aún no has elegido ninguna hora. Toca una para añadirla.</p>
         )}
       </section>
 

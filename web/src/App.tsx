@@ -20,12 +20,12 @@ import { FriendsButton } from "./components/FriendsButton";
 import { FriendsLive } from "./components/FriendsLive";
 import { FriendsWeek } from "./components/FriendsWeek";
 import { RunNotice } from "./components/RunNotice";
-import { QueuePanel } from "./components/QueuePanel";
+import { QueuePanel, type SaveState } from "./components/QueuePanel";
 import { QueuePanelSkeleton } from "./components/QueuePanelSkeleton";
 import { Logo } from "./components/Logo";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { WeekBar, bookedDayNumbers } from "./components/WeekBar";
-import { Alert, Key, Refresh, SignOut } from "./components/icons";
+import { WeekBar, bookedDayNumbers, shortDayName } from "./components/WeekBar";
+import { Alert, Close, Key, Refresh, SignOut } from "./components/icons";
 import { describeActivity } from "./activity";
 import { NextRun } from "./components/NextRun";
 import { nextRunAt, runPhase } from "./nextRun";
@@ -63,10 +63,19 @@ export default function App() {
   // Feedback for the tile just tapped, next to the bottom bar (T44, T45): a
   // blocked tile says why, and a failed save says so where the thumb is, with
   // a retry, instead of only reverting.
+  // T53: a removal can be undone for a few seconds.
   const [nota, setNota] = useState<
-    { kind: "limite"; text: string } | { kind: "error"; text: string; retry: () => void } | null
+    | { kind: "limite"; text: string }
+    | { kind: "error"; text: string; retry: () => void }
+    | { kind: "deshacer"; label: string; undo: () => void }
+    | null
   >(null);
   const notaTimer = useRef<number | undefined>(undefined);
+  // T53: «Guardando…» while a change is in flight, «✓ Guardado» for a moment after.
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const savedTimer = useRef<number | undefined>(undefined);
+  // T53: the chosen hour whose plan B the next tap picks (null: normal taps).
+  const [planFor, setPlanFor] = useState<string | null>(null);
   // Replacing already-stored UPV credentials (mistyped, or changed at the
   // university): without this the credentials form is only ever reachable
   // once, right after signing up.
@@ -153,6 +162,36 @@ export default function App() {
     setDayIndex(mine >= 0 ? mine : Math.max(open, 0));
   }, [schedule?.fetched_at, config?.window.weekday, config?.window.opens_at]);
 
+  // «Mar 22 · 13:30-14:30» for each group on screen (T53: the list names the
+  // date, as the day chips do).
+  const dates = bookedDayNumbers(days, nextRunMs === null ? null : new Date(nextRunMs), timeZone);
+  const slotNames = useMemo(() => {
+    const names = new Map<string, { day: string; weekday: string; time: string }>();
+    days.forEach((d, i) => {
+      const weekday = shortDayName(d);
+      const day = `${weekday}${dates[i] !== undefined ? ` ${dates[i]}` : ""}`;
+      for (const slot of d.slots) names.set(slot.code, { day, weekday, time: slot.time });
+    });
+    return names;
+  }, [days, dates.join()]);
+  const label = (code: string) => {
+    const name = slotNames.get(code);
+    return name ? `${name.day} · ${name.time}` : code;
+  };
+  const shortLabel = (code: string) => {
+    const name = slotNames.get(code);
+    return name ? `${name.day} · ${name.time.split("-")[0]}` : code;
+  };
+  // On the plan B tile, short enough for one line: «las 07:35» on the same
+  // day, «Lun 07:35» on another.
+  const planDe = (code: string) => {
+    const owner = bookings.find((booking) => booking.alternatives.includes(code));
+    const main = owner && slotNames.get(owner.group_code);
+    if (!main) return undefined;
+    const start = main.time.split("-")[0];
+    return slotNames.get(code)?.day === main.day ? `las ${start}` : `${main.weekday} ${start}`;
+  };
+
   const queuedCodes = useMemo(
     () => new Set(bookings.flatMap((booking) => [booking.group_code, ...booking.alternatives])),
     [bookings],
@@ -195,6 +234,8 @@ export default function App() {
     setError(null);
     window.clearTimeout(notaTimer.current);
     setNota(null);
+    window.clearTimeout(savedTimer.current);
+    setSaveState("saving");
     const previousConfig = config;
     const previousSchedule = schedule;
     if (config) setConfig({ ...config, bookings: next });
@@ -208,6 +249,10 @@ export default function App() {
       latestLoad.current += 1;
       setConfig((current) => (current ? { ...current, bookings: saved.bookings } : current));
       setSchedule((current) => (current ? withBookings(current, saved.bookings) : current));
+      setSaveState("saved");
+      savedTimer.current = window.setTimeout(() => {
+        if (ticket === latestSave.current) setSaveState("idle");
+      }, 2500);
       // Long enough for the bubble's ring (10) or drain (10b) to finish.
       if (added) {
         setJustAdded(true);
@@ -224,6 +269,7 @@ export default function App() {
       if (ticket !== latestSave.current) return;
       setConfig(previousConfig);
       setSchedule(previousSchedule);
+      setSaveState("idle");
       const motivo = cause instanceof Error ? cause.message : String(cause);
       setNota({
         kind: "error",
@@ -235,16 +281,39 @@ export default function App() {
     }
   };
 
+  // A removal is applied at once and can be undone for 6 s (T53): undo puts
+  // the hour back where it was, plan B included.
+  const removeWithUndo = (next: Booking[], label: string) => {
+    const previous = bookings;
+    void save(next, false);
+    setNota({ kind: "deshacer", label, undo: () => void save(previous, true) });
+    notaTimer.current = window.setTimeout(() => setNota(null), 6000);
+  };
+
   const toggleSlot = (slot: Slot) => {
-    if (queuedCodes.has(slot.code)) {
+    if (planFor) {
+      // Choosing a plan B: the tapped hour becomes it (one per hour). Tapping
+      // an hour already chosen, or the hour itself, just leaves this mode.
+      const target = planFor;
+      setPlanFor(null);
+      if (queuedCodes.has(slot.code)) return;
       void save(
+        bookings.map((booking) =>
+          booking.group_code === target ? { ...booking, alternatives: [slot.code] } : booking,
+        ),
+        true,
+      );
+      return;
+    }
+    if (queuedCodes.has(slot.code)) {
+      removeWithUndo(
         bookings
           .filter((booking) => booking.group_code !== slot.code)
           .map((booking) => ({
             ...booking,
             alternatives: booking.alternatives.filter((code) => code !== slot.code),
           })),
-        false,
+        shortLabel(slot.code),
       );
       return;
     }
@@ -252,10 +321,20 @@ export default function App() {
   };
 
   const removeBooking = (groupCode: string) =>
-    void save(
+    removeWithUndo(
       bookings.filter((booking) => booking.group_code !== groupCode),
-      false,
+      shortLabel(groupCode),
     );
+
+  const startPlanB = (groupCode: string) => {
+    setNota(null);
+    setPlanFor(groupCode);
+    // On a phone the list sits below the hours: bring the hours back.
+    window.setTimeout(
+      () => document.getElementById("plan-b")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      0,
+    );
+  };
 
   const refresh = async () => {
     if (BACKEND === "local") {
@@ -276,15 +355,19 @@ export default function App() {
   const limits = schedule?.limits;
   const limitReached = limits ? limits.queued >= limits.max_per_activity : false;
   const limitMax = limits?.max_per_activity ?? 6;
-  const motivoLimite = `Tienes ${limitMax} de ${limitMax} horas en tu cola: quita una para añadir otra.`;
+  const motivoLimite = `Ya tienes ${limitMax} de ${limitMax} horas elegidas. Quita una para añadir otra.`;
   const showBlocked = () => {
     window.clearTimeout(notaTimer.current);
     setNota({ kind: "limite", text: motivoLimite });
     notaTimer.current = window.setTimeout(() => setNota(null), 5000);
   };
-  const goToQueue = () => {
+  const goToHours = () => {
     setNota(null);
-    document.getElementById("t-cola")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("t-horas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const closeNota = () => {
+    window.clearTimeout(notaTimer.current);
+    setNota(null);
   };
   const nextRun = config ? (
     <NextRun
@@ -425,12 +508,17 @@ export default function App() {
           <h2 id="t-semana" className="oculto-lector">
             Horas de la semana que viene
           </h2>
-          <WeekBar
-            days={days}
-            activeIndex={dayIndex}
-            onSelect={setDayIndex}
-            dates={bookedDayNumbers(days, nextRunDate, timeZone)}
-          />
+          <WeekBar days={days} activeIndex={dayIndex} onSelect={setDayIndex} dates={dates} />
+          {planFor && (
+            <div className="aviso aviso--atencion plan-b" id="plan-b" role="status">
+              <span>
+                Toca la hora que probamos si <strong>{shortLabel(planFor)}</strong> está llena.
+              </span>
+              <button className="boton boton--secundario" type="button" onClick={() => setPlanFor(null)}>
+                Cancelar
+              </button>
+            </div>
+          )}
 
           {schedule ? (
             <div className="semana">
@@ -439,13 +527,16 @@ export default function App() {
                   key={`${i}-${d.name}`}
                   day={d}
                   index={i}
-                  dateNumber={bookedDayNumbers(days, nextRunDate, timeZone)[i]}
+                  dateNumber={dates[i]}
                   hiddenOnMobile={d !== day}
                   busy={busy}
-                  limitReached={limitReached}
+                  // A plan B does not count towards the limit of 6.
+                  limitReached={limitReached && !planFor}
                   limitMax={limits?.max_per_activity}
                   onToggle={toggleSlot}
                   onBlocked={showBlocked}
+                  planDe={planDe}
+                  choosingPlan={planFor !== null}
                 />
               ))}
             </div>
@@ -478,7 +569,7 @@ export default function App() {
                 className="muestra-color"
                 style={{ background: "var(--uso-en-cola)", borderColor: "var(--uso-en-cola)" }}
               />
-              En tu cola
+              Elegida
             </li>
           </ul>
         </section>
@@ -486,7 +577,8 @@ export default function App() {
         {limits && config ? (
           <QueuePanel
             bookings={bookings}
-            days={days}
+            label={label}
+            shortLabel={shortLabel}
             limits={limits}
             nextRun={nextRun}
             friends={
@@ -495,10 +587,12 @@ export default function App() {
               )
             }
             busy={busy}
+            saveState={saveState}
             emailNotifications={config.email_notifications}
             justAdded={justAdded}
             justRemoved={justRemoved}
             onRemove={removeBooking}
+            onPlanB={startPlanB}
           />
         ) : (
           <QueuePanelSkeleton />
@@ -511,29 +605,56 @@ export default function App() {
       <div className="nota-flotante" role={nota?.kind === "error" ? "alert" : "status"}>
         {nota && (
           <div className={`aviso ${nota.kind === "error" ? "aviso--error" : "aviso--atencion"} nota-flotante__caja`}>
-            <span>{nota.text}</span>
+            {nota.kind === "deshacer" ? (
+              <span>
+                Has quitado <strong>{nota.label}</strong>.
+              </span>
+            ) : (
+              <span>{nota.text}</span>
+            )}
             {nota.kind === "error" ? (
               <button className="boton boton--secundario" type="button" onClick={nota.retry}>
                 Reintentar
               </button>
+            ) : nota.kind === "deshacer" ? (
+              <button
+                className="boton boton--secundario"
+                type="button"
+                onClick={() => {
+                  closeNota();
+                  nota.undo();
+                }}
+              >
+                Deshacer
+              </button>
             ) : (
-              <button className="boton boton--secundario" type="button" onClick={goToQueue}>
-                Ver tu cola
+              <button className="boton boton--secundario" type="button" onClick={goToHours}>
+                Ver tus horas
               </button>
             )}
+            {/* T53: the note can be closed, so it never sits on the hours. */}
+            <button className="cerrar nota-flotante__cerrar" type="button" onClick={closeNota} aria-label="Cerrar aviso">
+              <Close size={18} />
+            </button>
           </div>
         )}
       </div>
       <div className="barra-movil" role="region" aria-label="Resumen">
-        {/* T46: the bar's main action is the queue (step 6 of the main path),
+        {/* T46: the bar's main action is your hours (step 6 of the main path),
             not the rate-limited refresh. */}
-        <button className="barra-movil__texto" type="button" onClick={goToQueue}>
+        <button className="barra-movil__texto" type="button" onClick={goToHours}>
           <strong>
             {/* 8 · The count rolls to its new value. */}
-            <NumberFlow value={bookings.length} /> de {limitMax} en tu cola
+            <NumberFlow value={bookings.length} /> de {limitMax} elegidas
             <span aria-hidden="true"> ›</span>
           </strong>
-          <span className="nota">{nextRun}</span>
+          {saveState === "idle" ? (
+            <span className="nota">{nextRun}</span>
+          ) : (
+            <span className={`nota guardado guardado--${saveState}`}>
+              {saveState === "saving" ? "Guardando…" : "✓ Guardado"}
+            </span>
+          )}
         </button>
         <button
           className="boton boton--secundario"
