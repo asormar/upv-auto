@@ -350,8 +350,13 @@ Supabase. Unset (or any other value), it talks to Supabase directly; see
 ## GitHub Actions setup (single-user mode)
 
 Multi-user deployments should follow [Owner setup](#owner-setup-one-time)
-instead — this section is for the original single-user `book` mode only,
-kept working unchanged.
+instead — this section is for the original single-user `book` mode only.
+
+This repository's own deployment finished step 5 of
+[Migrating the current single user](#migrating-the-current-single-user) on
+2026-12-11: the `UPV_USERNAME`/`UPV_PASSWORD` secrets are deleted, so the
+`book`, `check-login` and `list-groups` dispatches fail here until they are
+added back. The steps below are for a fork that wants single-user mode.
 
 1. Push this code to a GitHub repository. Public is fine, and is what this
    one uses: credentials live in Actions secrets, never in the repository, and
