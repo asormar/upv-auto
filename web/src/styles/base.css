@@ -185,7 +185,7 @@ html.theming, html.theming * {
 /* Cambio de tema «mancha de tinta» (T51, themeInk.ts): el tema nuevo se extiende
    desde la luna; las keyframes «tinta» con los fotogramas de la máscara las pone el script. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html.tinta::view-transition-new(root) { animation: tinta 1100ms linear both; mask-size: 100% 100%; mask-repeat: no-repeat; }
+html.tinta::view-transition-new(root) { animation: tinta 1000ms linear both; mask-repeat: no-repeat; mask-mode: alpha; }
 button, [role="button"] { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Azulejos de carga mientras llega el horario. */
 .skeleton { min-height: var(--componente-azulejo-alto); border-radius: var(--componente-azulejo-radio);

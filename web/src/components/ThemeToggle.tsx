@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { canInk, originOf, prepareInk, switchWithInk } from "../themeInk";
 import { Moon, Sun } from "./icons";
 
@@ -36,28 +37,39 @@ export function ThemeToggle() {
     }
   }, [theme]);
 
-  // Draw the ink frames before the tap lands (hover, focus or finger down),
-  // so the transition starts at once (T51).
-  const warm = () => {
-    if (button.current && canInk()) prepareInk(originOf(button.current));
+  // Draw and decode the two ink blots once the page is idle, so the first
+  // tap starts at once (T51).
+  useEffect(() => {
+    if (!canInk()) return;
+    const warm = () => void prepareInk().catch(() => undefined);
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const crossFade = (next: Theme) => {
+    // No View Transitions or reduced motion: colours cross-fade only during
+    // the switch, so hover stays instant.
+    const root = document.documentElement;
+    root.classList.add("theming");
+    window.setTimeout(() => root.classList.remove("theming"), 360);
+    setTheme(next);
   };
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    const root = document.documentElement;
-    const inked =
-      button.current !== null &&
-      switchWithInk(originOf(button.current), () => {
-        // The transition snapshots the DOM right after this: switch it now.
-        root.dataset.theme = next;
-        setTheme(next);
-      });
-    if (inked) return;
-    // No View Transitions or reduced motion: colours cross-fade only during
-    // the switch, so hover stays instant.
-    root.classList.add("theming");
-    window.setTimeout(() => root.classList.remove("theming"), 360);
-    setTheme(next);
+    if (!button.current) return crossFade(next);
+    void switchWithInk(originOf(button.current), () => {
+      // The transition snapshots the DOM right after this: switch the theme
+      // and render the new icon now, or it would pop in after the ink.
+      document.documentElement.dataset.theme = next;
+      flushSync(() => setTheme(next));
+    }).then((inked) => {
+      if (!inked) crossFade(next);
+    });
   };
 
   const label = theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
@@ -68,9 +80,6 @@ export function ThemeToggle() {
       className="boton-icono"
       type="button"
       onClick={toggle}
-      onPointerEnter={warm}
-      onPointerDown={warm}
-      onFocus={warm}
       aria-label={label}
       title={label}
     >

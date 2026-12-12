@@ -1,103 +1,116 @@
 // "Mancha de tinta" theme switch (T51): the new theme spreads from the theme
 // button like ink on paper, with an organic edge. It is a View Transition on
-// the root whose new snapshot is masked by a short sequence of frames drawn
-// on a canvas: a distance field from the button, roughened by two layers of
-// smooth value noise and thresholded a little further each frame. CSS cannot
-// draw that edge, hence the frames. No library; with reduced motion, or in a
-// browser without View Transitions, the theme just switches.
+// the root whose new snapshot is masked by two small ink-blot images drawn
+// once on a canvas (a disc with a noisy, soft edge). The animation only grows
+// their mask-size around the button, which the browser interpolates every
+// frame; the two blots grow at slightly different paces, so the edge keeps
+// changing shape like ink soaking in. No library; with reduced motion, or in
+// a browser without View Transitions, the theme just switches.
 
-const FRAMES = 26;
-/** Frames are drawn at a third of the viewport and stretched: the soft edge hides it. */
-const SCALE = 1 / 3;
+/** Blot image side in px; it is stretched, and the soft edge hides that. */
+const SIZE = 320;
+/** Base radius of a blot, as a share of SIZE; the noise moves it ±25 %. */
+const RADIUS = 0.38;
+/** The smallest radius after the noise, as a share of SIZE (to cover the corners). */
+const MIN_RADIUS = RADIUS * 0.75;
+const STOPS = 18;
 const STYLE_ID = "tinta-fotogramas";
 
 type Origin = { x: number; y: number };
 
-let cacheKey = "";
-let cacheFrames: string[] = [];
+let blots: Promise<string[]> | null = null;
+let keyframesFor = "";
 
-function valueNoise(width: number, height: number, cell: number, seed: number) {
-  const gw = Math.ceil(width / cell) + 2;
-  const gh = Math.ceil(height / cell) + 2;
-  const grid = new Float32Array(gw * gh);
+/** Periodic noise around the circle: a few sines with seeded phases. */
+function edgeNoise(seed: number) {
   let s = seed;
-  for (let i = 0; i < grid.length; i++) {
-    s = (s * 16807) % 2147483647;
-    grid[i] = s / 2147483647;
-  }
-  const smooth = (t: number) => t * t * (3 - 2 * t);
-  return (x: number, y: number) => {
-    const fx = x / cell;
-    const fy = y / cell;
-    const ix = Math.floor(fx);
-    const iy = Math.floor(fy);
-    const tx = smooth(fx - ix);
-    const ty = smooth(fy - iy);
-    const a = grid[iy * gw + ix];
-    const b = grid[iy * gw + ix + 1];
-    const c = grid[(iy + 1) * gw + ix];
-    const d = grid[(iy + 1) * gw + ix + 1];
-    return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
-  };
+  const next = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const waves = [3, 5, 7, 11, 17, 29].map((freq, i) => ({
+    freq,
+    phase: next() * Math.PI * 2,
+    amp: 1 / (i + 1.6),
+  }));
+  const total = waves.reduce((sum, w) => sum + w.amp, 0);
+  return (angle: number) =>
+    waves.reduce((sum, w) => sum + w.amp * Math.sin(w.freq * angle + w.phase), 0) / total;
 }
 
-function drawFrames(origin: Origin): string[] {
-  const width = Math.max(1, Math.round(window.innerWidth * SCALE));
-  const height = Math.max(1, Math.round(window.innerHeight * SCALE));
-  const ox = origin.x * SCALE;
-  const oy = origin.y * SCALE;
+async function drawBlot(seed: number): Promise<string> {
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = canvas.height = SIZE;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return [];
-  const maxDistance = Math.hypot(Math.max(ox, width - ox), Math.max(oy, height - oy));
-  const coarse = valueNoise(width, height, 13, 7);
-  const fine = valueNoise(width, height, 4, 3);
-  // The field each pixel's threshold is compared against, computed once.
-  const field = new Float32Array(width * height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const d = Math.hypot(x - ox, y - oy) / maxDistance;
-      field[y * width + x] = d * 0.72 + coarse(x, y) * 0.2 + fine(x, y) * 0.08;
+  if (!ctx) throw new Error("no canvas");
+  const image = ctx.createImageData(SIZE, SIZE);
+  const noise = edgeNoise(seed);
+  const center = SIZE / 2;
+  const edge = SIZE * 0.012;
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const dx = x - center;
+      const dy = y - center;
+      const r = SIZE * RADIUS * (1 + 0.25 * noise(Math.atan2(dy, dx)));
+      const alpha = Math.max(0, Math.min(1, (r - Math.hypot(dx, dy)) / edge + 0.5));
+      image.data[(y * SIZE + x) * 4 + 3] = alpha * 255;
     }
   }
-  const image = ctx.createImageData(width, height);
-  const data = image.data;
-  const frames: string[] = [];
-  for (let k = 0; k < FRAMES; k++) {
-    // Ease-out: the ink spreads fast, then soaks in slowly.
-    const t = 1 - Math.pow(1 - k / (FRAMES - 1), 3);
-    for (let i = 0; i < field.length; i++) {
-      const alpha = Math.max(0, Math.min(1, (t * 1.02 - field[i]) / 0.025 + 0.5));
-      data[i * 4 + 3] = alpha * 255;
-    }
-    ctx.putImageData(image, 0, 0);
-    frames.push(canvas.toDataURL());
+  ctx.putImageData(image, 0, 0);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+  if (!blob) throw new Error("no blob");
+  const url = URL.createObjectURL(blob);
+  // Decode now: an undecoded mask image is what made the page flash.
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return url;
+}
+
+/** Draws and decodes the two blots once; later calls reuse them. */
+export function prepareInk(): Promise<string[]> {
+  blots ??= Promise.all([drawBlot(7), drawBlot(3)]).catch((error: unknown) => {
+    blots = null;
+    throw error;
+  });
+  return blots;
+}
+
+/** Ease-out: the ink spreads fast, then soaks in slowly. */
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+function installKeyframes(origin: Origin, urls: string[]) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const key = `${width}x${height}@${Math.round(origin.x)},${Math.round(origin.y)}`;
+  if (key === keyframesFor) return;
+  keyframesFor = key;
+  const far = Math.hypot(
+    Math.max(origin.x, width - origin.x),
+    Math.max(origin.y, height - origin.y),
+  );
+  // Rendered size at which even the blot's deepest notch passes the far corner.
+  const end = (far * 1.04) / MIN_RADIUS;
+  const px = (n: number) => `${n.toFixed(1)}px`;
+  const stops: string[] = [];
+  for (let i = 0; i < STOPS; i++) {
+    const t = i / (STOPS - 1);
+    // Blot A leads early, blot B catches up late: the union's edge morphs.
+    const a = 24 + (end - 24) * easeOut(Math.min(1, t * 1.08));
+    const b = 12 + (end - 12) * easeOut(t) * (0.9 + 0.1 * t);
+    stops.push(
+      `${(t * 100).toFixed(2)}%{` +
+        `mask-size:${px(a)} ${px(a)},${px(b)} ${px(b)};` +
+        `mask-position:${px(origin.x - a / 2)} ${px(origin.y - a / 2)},` +
+        `${px(origin.x - b / 2)} ${px(origin.y - b / 2)}}`,
+    );
   }
-  return frames;
-}
-
-function keyFor(origin: Origin) {
-  return `${window.innerWidth}x${window.innerHeight}@${Math.round(origin.x)},${Math.round(origin.y)}`;
-}
-
-/** Draws (or reuses) the frames for this origin and installs their keyframes. */
-export function prepareInk(origin: Origin) {
-  const key = keyFor(origin);
-  if (key === cacheKey) return;
-  cacheFrames = drawFrames(origin);
-  cacheKey = key;
   let style = document.getElementById(STYLE_ID);
   if (!style) {
     style = document.createElement("style");
     style.id = STYLE_ID;
     document.head.appendChild(style);
   }
-  const last = cacheFrames.length - 1;
-  style.textContent = `@keyframes tinta{${cacheFrames
-    .map((url, i) => `${((i / last) * 100).toFixed(2)}%{mask-image:url(${url})}`)
-    .join("")}}`;
+  style.textContent =
+    `html.tinta::view-transition-new(root){mask-image:url(${urls[0]}),url(${urls[1]})}` +
+    `@keyframes tinta{${stops.join("")}}`;
 }
 
 export function originOf(element: Element): Origin {
@@ -114,12 +127,18 @@ export function canInk(): boolean {
 
 /**
  * Runs `apply` (which must change the theme synchronously in the DOM) inside
- * an ink transition from `origin`. Returns false when it cannot, so the caller
- * switches the plain way.
+ * an ink transition from `origin`. Resolves false when it cannot, so the
+ * caller switches the plain way.
  */
-export function switchWithInk(origin: Origin, apply: () => void): boolean {
+export async function switchWithInk(origin: Origin, apply: () => void): Promise<boolean> {
   if (!canInk()) return false;
-  prepareInk(origin);
+  let urls: string[];
+  try {
+    urls = await prepareInk();
+  } catch {
+    return false;
+  }
+  installKeyframes(origin, urls);
   const root = document.documentElement;
   root.classList.add("tinta");
   const transition = document.startViewTransition(apply);
