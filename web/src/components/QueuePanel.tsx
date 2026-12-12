@@ -11,6 +11,8 @@ interface Props {
   label: (code: string) => string;
   /** «Mar 22 · 13:30»: the plan B line names only the start. */
   shortLabel: (code: string) => string;
+  /** The hour falls on a holiday of the booked week: Saturday cannot book it (T54). */
+  isHoliday: (code: string) => boolean;
   limits: Limits;
   nextRun: ReactNode;
   /** Where the user's friends have booked; sits below the hours. */
@@ -36,6 +38,7 @@ export function QueuePanel({
   bookings,
   label,
   shortLabel,
+  isHoliday,
   limits,
   nextRun,
   friends,
@@ -46,6 +49,9 @@ export function QueuePanel({
   onPlanB,
 }: Props) {
   const n = bookings.length;
+  const holidays = bookings.filter((booking) => isHoliday(booking.group_code)).length;
+  // What Saturday can actually try: the holiday ones never open (T54).
+  const bookable = n - holidays;
   const activityLabel = limits.max_per_activity === 6 ? "Musculación" : "Esta actividad";
   const limitReached = limits.queued >= limits.max_per_activity;
 
@@ -63,11 +69,11 @@ export function QueuePanel({
             otra.
           </p>
         )}
-        {n > 0 && (
+        {bookable > 0 && (
           <p className="nota cola-resumen">
-            {n === 1
+            {bookable === 1
               ? "El sábado intentamos reservar esta hora."
-              : `El sábado intentamos reservar estas ${n} horas a la vez.`}
+              : `El sábado intentamos reservar estas ${bookable} horas a la vez.`}
             {emailNotifications ? " Te avisamos por correo de cuáles consigues." : ""}
           </p>
         )}
@@ -80,14 +86,26 @@ export function QueuePanel({
             {saveState === "saving" ? "Guardando…" : saveState === "saved" ? "✓ Guardado" : ""}
           </span>
         </div>
+        {holidays > 0 && (
+          <p className="festivo-aviso" role="status">
+            {holidays === 1
+              ? "1 de tus horas cae en festivo y no se podrá reservar. Quítala y elige otra."
+              : `${holidays} de tus horas caen en festivo y no se podrán reservar. Quítalas y elige otras.`}
+          </p>
+        )}
         {n > 0 ? (
           <ul className="cola">
             {bookings.map((booking) => (
               <li key={booking.group_code}>
-                <span className="cola__punto" aria-hidden="true" />
+                <span
+                  className={`cola__punto${isHoliday(booking.group_code) ? " cola__punto--festivo" : ""}`}
+                  aria-hidden="true"
+                />
                 <span className="cola__texto">
                   <strong>{label(booking.group_code)}</strong>
-                  {booking.alternatives.length > 0 ? (
+                  {isHoliday(booking.group_code) ? (
+                    <span className="nota cola__festivo">Festivo: no se puede reservar</span>
+                  ) : booking.alternatives.length > 0 ? (
                     <span className="nota">
                       Si está llena: {booking.alternatives.map(shortLabel).join(", ")}
                     </span>

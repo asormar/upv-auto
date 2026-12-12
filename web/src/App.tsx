@@ -184,6 +184,12 @@ export default function App() {
   };
   // On the plan B tile, short enough for one line: «las 07:35» on the same
   // day, «Lun 07:35» on another.
+  // Hours of a day that is a holiday in the booked week (T54).
+  const holidayCodes = useMemo(
+    () => new Set(days.filter((d) => d.closed).flatMap((d) => d.slots.map((slot) => slot.code))),
+    [days],
+  );
+  const isHoliday = (code: string) => holidayCodes.has(code);
   const planDe = (code: string) => {
     const owner = bookings.find((booking) => booking.alternatives.includes(code));
     const main = owner && slotNames.get(owner.group_code);
@@ -580,6 +586,7 @@ export default function App() {
             bookings={bookings}
             label={label}
             shortLabel={shortLabel}
+            isHoliday={isHoliday}
             limits={limits}
             nextRun={nextRun}
             friends={

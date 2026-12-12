@@ -44,6 +44,10 @@
   border: 0; background: transparent; color: var(--uso-acento); font: inherit; font-size: var(--uso-letra-nota-font-size);
   font-weight: var(--base-peso-fuerte); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cola__plan:hover { color: var(--uso-acento-hover); }
+/* Hora elegida en un festivo (T54): no se podrá reservar. */
+.festivo-aviso { margin: 0 0 var(--base-espacio-3); color: var(--uso-error); font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
+.cola__punto--festivo { background: transparent; box-shadow: inset 0 0 0 calc(2 * var(--base-grosor-fino)) var(--uso-borde-control); }
+.cola__festivo { color: var(--uso-error); font-weight: var(--base-peso-fuerte); }
 .cola__plan:disabled { color: var(--uso-texto-suave); cursor: default; }
 .cola__texto { display: grid; min-width: 0; }
 .cola__quitar { min-height: var(--base-medida-tactil); }

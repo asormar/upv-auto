@@ -46,3 +46,10 @@ La web ya no habla de cola ni de orden: el sábado se intentan todas las horas e
 | Leyenda | «Elegida» |
 | Entrada | «Tú solo eliges tus horas durante la semana.» |
 | Eliminar cuenta | «Se borrarán tu cuenta, tus credenciales de la UPV, tus horas y tus amigos. No se puede deshacer.» |
+
+## Hora elegida en festivo (T54, 2026-12-12, aprobado por el usuario)
+| Dónde | Texto |
+|---|---|
+| Panel, encima de la lista | «1 de tus horas cae en festivo y no se podrá reservar. Quítala y elige otra.» / «N de tus horas caen en festivo y no se podrán reservar. Quítalas y elige otras.» |
+| Esa hora en la lista | «Festivo: no se puede reservar» (sin «Añadir plan B») |
+| Resumen | Cuenta solo las horas que se pueden reservar; sin ninguna, no sale |
