@@ -422,7 +422,7 @@ export default function App() {
 
         <section aria-labelledby="t-semana">
           {/* T49: the days are h3; this keeps the outline h1 → h2 → h3. */}
-          <h2 id="t-semana" className="oculto-visual">
+          <h2 id="t-semana" className="oculto-lector">
             Horas de la semana que viene
           </h2>
           <WeekBar
@@ -505,7 +505,7 @@ export default function App() {
         )}
       </main>
 
-      <p id={MOTIVO_LIMITE_ID} className="oculto-visual">
+      <p id={MOTIVO_LIMITE_ID} className="oculto-lector">
         {motivoLimite}
       </p>
       <div className="nota-flotante" role={nota?.kind === "error" ? "alert" : "status"}>

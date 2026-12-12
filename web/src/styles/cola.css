@@ -73,18 +73,19 @@
   font-size: var(--uso-letra-nota-font-size); font-weight: var(--base-peso-fuerte); }
 .lateral .amigos-mas { background: var(--uso-superficie-suave); color: var(--uso-texto-suave); }
 
-/* Ancho fijo: la tabla cabe en el panel de 22rem y nunca lo ensancha. Cada día
-   mide lo justo para «12:30»; el nombre se lleva el resto y se corta con «…». */
+/* Ancho fijo: la tabla cabe en el panel de 22rem y nunca lo ensancha (T50):
+   cada amigo ocupa dos filas, su nombre entero arriba y debajo sus horas en
+   cinco columnas de 3,5rem (lo justo para «12:30» y un respiro); una sexta
+   columna vacía se lleva el resto, para que los días no se separen de más. */
 .amigos-semana { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.amigos-semana thead th + th { width: 2.5rem; }
-.amigos-semana tbody td, .amigos-semana thead th + th { padding-inline: 0; text-align: center; }
-.amigos-semana th, .amigos-semana td { padding: var(--base-espacio-2) var(--base-espacio-1); text-align: left;
-  border-top: var(--base-grosor-fino) solid var(--uso-borde); vertical-align: top; }
-.amigos-semana thead th { border-top: 0; color: var(--uso-texto-suave); font-weight: var(--base-peso-fuerte); }
-.amigos-semana tbody th { font-weight: var(--base-peso-normal); }
+.amigos-semana th, .amigos-semana td { padding: 0; text-align: center; vertical-align: top; }
+.amigos-semana thead th { width: 3.5rem; padding-bottom: var(--base-espacio-2); color: var(--uso-texto-suave); font-weight: var(--base-peso-fuerte); }
+.amigos-semana__amigo th { padding: var(--base-espacio-3) 0 var(--base-espacio-2); text-align: left; font-weight: var(--base-peso-normal);
+  border-top: var(--base-grosor-fino) solid var(--uso-borde); }
+.amigos-semana__amigo td { padding-bottom: var(--base-espacio-3); }
 .persona { display: flex; align-items: center; gap: var(--base-espacio-2); min-width: 0; }
-.persona-alias { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tramo { display: inline-block; padding: 0 calc(var(--base-espacio-1) / 2); border-radius: var(--base-radio-azulejo);
+.persona-alias { min-width: 0; overflow-wrap: anywhere; }
+.tramo { display: inline-block; padding: calc(var(--base-espacio-1) / 2) var(--base-espacio-1); border-radius: var(--base-radio-azulejo);
   background: var(--uso-superficie-suave); font-variant-numeric: tabular-nums; }
-.tramo + .tramo { margin-top: var(--base-espacio-1); }
+.tramo + .tramo { margin-top: var(--base-espacio-2); }
 .tramo--coincide { background: var(--uso-en-cola); color: var(--uso-sobre-en-cola); }

@@ -147,7 +147,6 @@ button { font: inherit; }
 .nota-flotante__caja > span { flex: 1; }
 .nota-flotante__caja .boton { flex: none; }
 @keyframes nota-entra { from { opacity: 0; transform: translateY(var(--base-espacio-2)); } }
-.oculto-visual { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* Diálogos genéricos (los usarán T28 y T29): <dialog class="dialogo">. */
 dialog.dialogo { width: min(100% - var(--base-espacio-6), 34rem); max-height: min(100dvh - var(--base-espacio-6), 46rem); padding: 0; border: 0;

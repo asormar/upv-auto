@@ -125,48 +125,52 @@ export function FriendsWeek({
           <caption className="oculto-lector">Horas de tus amigos la semana que viene</caption>
           <thead>
             <tr>
-              <th scope="col">
-                <span className="oculto-lector">Amigo</span>
-              </th>
               {COLUMNS.map((column) => (
                 <th key={column.name} scope="col">
                   {column.short}
                 </th>
               ))}
+              {/* Takes the leftover width, so the days stay close together. */}
+              <td className="amigos-semana__resto" aria-hidden="true" />
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <th scope="row">
+          {/* T50: each friend is a row group, the full name on its own line
+              above their hours, so the five days share the whole width. */}
+          {rows.map((row) => (
+            <tbody key={row.id} className="amigos-semana__amigo">
+              <tr>
+                <th scope="rowgroup" colSpan={COLUMNS.length + 1}>
                   <span className="persona">
                     <Avatar name={row.alias} src={row.avatar} />
-                    <span className="persona-alias" title={row.alias}>
-                      {row.alias}
-                    </span>
+                    <span className="persona-alias">{row.alias}</span>
                   </span>
                 </th>
-                {row.cells.map((ranges, weekday) => (
-                  <td key={COLUMNS[weekday].name}>
-                    {ranges.map((range) => {
-                      const coincides = overlaps(range, mine[weekday] ?? []);
-                      return (
-                        <span
-                          className={`tramo nota${coincides ? " tramo--coincide" : ""}`}
-                          role="img"
-                          key={range.start}
-                          title={coincides ? "Coincidís" : undefined}
-                          aria-label={`${row.alias}, ${COLUMNS[weekday].name}, de ${formatTime(range.start)} a ${formatTime(range.end)}${coincides ? ", coincidís" : ""}`}
-                        >
-                          {formatTime(range.start)}
-                        </span>
-                      );
-                    })}
-                  </td>
-                ))}
               </tr>
-            ))}
-          </tbody>
+              {hasBookings(row) && (
+                <tr>
+                  {row.cells.map((ranges, weekday) => (
+                    <td key={COLUMNS[weekday].name}>
+                      {ranges.map((range) => {
+                        const coincides = overlaps(range, mine[weekday] ?? []);
+                        return (
+                          <span
+                            className={`tramo nota${coincides ? " tramo--coincide" : ""}`}
+                            role="img"
+                            key={range.start}
+                            title={coincides ? "Coincidís" : undefined}
+                            aria-label={`${row.alias}, ${COLUMNS[weekday].name}, de ${formatTime(range.start)} a ${formatTime(range.end)}${coincides ? ", coincidís" : ""}`}
+                          >
+                            {formatTime(range.start)}
+                          </span>
+                        );
+                      })}
+                    </td>
+                  ))}
+                  <td aria-hidden="true" />
+                </tr>
+              )}
+            </tbody>
+          ))}
         </table>
         <p className="nota">En rojo, las horas en las que coincidís.</p>
       </div>
