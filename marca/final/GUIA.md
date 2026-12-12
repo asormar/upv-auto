@@ -8,7 +8,8 @@ La «u» de upv-auto es una persona con los brazos arriba: ya tiene su hora. La 
 |---|---|
 | `upv-auto-simbolo.svg` | Símbolo, a partir de 48 px |
 | `upv-auto-simbolo-pequeno.svg` | Símbolo por debajo de 48 px (más grueso, cabeza mayor) |
-| `upv-auto-horizontal.svg` | Cabecera de la web, firma de correo |
+| `upv-auto-cabecera.svg` (y `-white`, `-oscuro`) | Cabecera de la web: la U de marca y «pv-auto» en Familjen Grotesk 700 a formas (`marca/cabecera.py`) |
+| `upv-auto-horizontal.svg` | Firma de correo |
 | `upv-auto-apilado.svg` | Espacios cuadrados (portada, pantalla de entrada) |
 | `upv-auto-logotipo.svg` | Solo el nombre, cuando el símbolo ya está cerca |
 | `upv-auto-icono-app.svg` y `web-icons/` | Icono de app, favicon, PWA (`head-snippet.html` trae las etiquetas) |
