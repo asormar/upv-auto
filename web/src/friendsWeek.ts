@@ -4,7 +4,7 @@
 // A friend's queue is just group codes; the day and time of each come from the
 // same `Day[]` the agenda renders, so the table can never disagree with it.
 
-import type { Booking, Day, Friend } from "./api/types";
+import type { Choice, Day, Friend } from "./api/types";
 import { dayRank } from "./scheduleView";
 
 /** Monday to Friday: the only columns the table has. */
@@ -100,7 +100,7 @@ export function hasBookings(row: FriendRow): boolean {
  * The friends who share a weekday and an overlapping time with the user's own
  * preferred groups. Alternatives are ignored: they are a fallback, not a plan.
  */
-export function coincidingFriends(rows: FriendRow[], days: Day[], bookings: Booking[]): FriendRow[] {
+export function coincidingFriends(rows: FriendRow[], days: Day[], bookings: Choice[]): FriendRow[] {
   const mine = weekOf(
     bookings.map((booking) => booking.group_code),
     placements(days),

@@ -14,15 +14,23 @@
 // caller shares the one module load.
 
 import * as local from "./api/local";
-import type { Backend, Booking, RefreshTrigger } from "./api/types";
+import { expectsGroup } from "./api/sessionHint";
+import type { Backend, Booking, Choice, RefreshTrigger } from "./api/types";
 
 export type {
   Backend,
   Booking,
+  Choice,
   Config,
   Day,
+  EffectiveHour,
   Friend,
   FriendRelation,
+  Group,
+  GroupHour,
+  GroupInvitation,
+  GroupMember,
+  GroupPayload,
   Limits,
   Profile,
   RawGroup,
@@ -107,6 +115,12 @@ export function prefetchFirstLoad(): void {
   const promise: FirstLoad = Promise.all([getConfig(), getSchedule()]);
   promise.catch(() => {});
   firstLoad = { promise, at: Date.now() };
+  // In parallel and on its own: the week never waits for the group.
+  if (BACKEND === "supabase" && expectsGroup()) {
+    const group = loadSupabase().then((module) => module.getGroup());
+    group.catch(() => {});
+    firstGroup = { promise: group, at: Date.now() };
+  }
 }
 
 export function takeFirstLoad(): FirstLoad | null {
@@ -159,6 +173,40 @@ export const subscribeToFriendships = (
   onChange: () => void,
   onStatus?: (status: string) => void,
 ): (() => void) => deferredSubscribe((module) => module.subscribeToFriendships(onChange, onStatus));
+
+// Groups: same rule as friends.
+export const createGroup = async (name: string) => (await loadSupabase()).createGroup(name);
+export const deleteGroup = async () => (await loadSupabase()).deleteGroup();
+export const inviteToGroup = async (friendshipId: string) =>
+  (await loadSupabase()).inviteToGroup(friendshipId);
+export const cancelGroupInvitation = async (invitationId: string) =>
+  (await loadSupabase()).cancelGroupInvitation(invitationId);
+export const respondGroupInvitation = async (invitationId: string, accept: boolean) =>
+  (await loadSupabase()).respondGroupInvitation(invitationId, accept);
+export const leaveGroup = async () => (await loadSupabase()).leaveGroup();
+export const removeGroupMember = async (memberId: string) =>
+  (await loadSupabase()).removeGroupMember(memberId);
+export const setGroupBookings = async (bookings: Choice[]) =>
+  (await loadSupabase()).setGroupBookings(bookings);
+export const setGroupHour = async (groupCode: string, going: boolean) =>
+  (await loadSupabase()).setGroupHour(groupCode, going);
+export const dismissGroupNotice = async () => (await loadSupabase()).dismissGroupNotice();
+export const subscribeToGroupSignals = (
+  onChange: () => void,
+  onStatus?: (status: string) => void,
+): (() => void) => deferredSubscribe((module) => module.subscribeToGroupSignals(onChange, onStatus));
+
+type GroupRead = Promise<import("./api/types").GroupPayload | null>;
+let firstGroup: { promise: GroupRead; at: number } | null = null;
+
+/** Reads the user's group. The read started at boot (`prefetchFirstLoad`), if
+ * there was one, is used once, like the first load's. */
+export async function getGroup(): GroupRead {
+  const pending = firstGroup;
+  firstGroup = null;
+  const read = async () => (await loadSupabase()).getGroup();
+  return pending && Date.now() - pending.at < FIRST_LOAD_TTL_MS ? pending.promise.catch(read) : read();
+}
 
 // Signed-in refresh state (`useRefreshStatus`): same lazy rule. The
 // subscription needs the user id, which only exists once a session lands.

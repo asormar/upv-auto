@@ -2,18 +2,26 @@ import { useEffect, useRef, useState } from "react";
 import { People } from "./icons";
 
 /**
- * The topbar's way into the friends dialog. Its badge counts requests waiting
- * for an answer and pops once each time that number goes up.
+ * The topbar's way into the friends dialog. Its badge counts friend requests
+ * and group invitations waiting for an answer, and pops when there are more.
  */
 export function FriendsButton({
-  incoming,
+  requests,
+  invitations,
   loading,
   onOpen,
 }: {
-  incoming: number;
+  requests: number;
+  invitations: number;
   loading: boolean;
   onOpen: () => void;
 }) {
+  const incoming = requests + invitations;
+  const label = [
+    "Amigos",
+    requests > 0 && `${requests} ${requests === 1 ? "solicitud pendiente" : "solicitudes pendientes"}`,
+    invitations > 0 && `${invitations} ${invitations === 1 ? "invitación" : "invitaciones"} a un grupo`,
+  ];
   const [pops, setPops] = useState(0);
   const previous = useRef<number | null>(null);
 
@@ -30,11 +38,7 @@ export function FriendsButton({
       type="button"
       onClick={onOpen}
       title="Amigos"
-      aria-label={
-        incoming > 0
-          ? `Amigos, ${incoming} ${incoming === 1 ? "solicitud pendiente" : "solicitudes pendientes"}`
-          : "Amigos"
-      }
+      aria-label={label.filter(Boolean).join(", ")}
     >
       <People />
       {incoming > 0 && (

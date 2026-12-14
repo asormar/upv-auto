@@ -53,3 +53,17 @@ La web ya no habla de cola ni de orden: el sábado se intentan todas las horas e
 | Panel, encima de la lista | «1 de tus horas cae en festivo y no se podrá reservar. Quítala y elige otra.» / «N de tus horas caen en festivo y no se podrán reservar. Quítalas y elige otras.» |
 | Esa hora en la lista | «Festivo: no se puede reservar» (sin «Añadir plan B») |
 | Resumen | Cuenta solo las horas que se pueden reservar; sin ninguna, no sale |
+
+## Grupos con líder (T58, 2026-12-14, textos aprobados en T55)
+La lista completa es `grupos-textos.md`. Aquí, solo lo que cambia en textos que ya existían y lo que la web añade a esa lista.
+
+| Dónde | Texto |
+|---|---|
+| Error al guardar tus horas | «No se han podido guardar tus horas. Vuelve a intentarlo.» (antes, «…guardar tu cola…») |
+| Hora repetida al guardar | «Hay una hora repetida en tu lista.» (antes, «Hay un grupo repetido en la cola.») |
+| Mi perfil, alias | «Tus amigos y tu grupo ven tu foto y tu alias.» |
+| Eliminar mi cuenta, si lideras | «Borra tu cuenta y todo lo que guardamos de ti. Lideras un grupo: también se elimina para todos.» |
+| Botón «Amigos», lector | «Amigos, 2 solicitudes pendientes, 1 invitación a un grupo» |
+| Invitación que llega con la web abierta, lector | «Marta te invita a «Los de la tarde»» |
+| Aceptada, el grupo tiene 1 hora y no cabe | «Ya estás en «Los de la tarde». Su hora no ha entrado en tu lista: no hay más sitio en tus 6.» |
+| Código de error sin texto propio | «No se ha podido guardar el cambio del grupo. Vuelve a intentarlo.» |

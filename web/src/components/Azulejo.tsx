@@ -1,4 +1,17 @@
 import type { Slot } from "../api";
+import { GroupMark } from "./icons";
+
+/** What a tap on the week is choosing, when it is not one's own hours. */
+export type Choosing = "plan" | "group" | "group-plan";
+
+/** How the hour relates to the user's group. */
+export type GroupTile =
+  /** A group hour the user goes to, said no to, or has no room for. */
+  | { kind: "going" | "out" | "no-room" }
+  /** Already a group hour while the leader picks another one. */
+  | { kind: "taken"; going: boolean }
+  /** The group's plan B: «18:30» or «Lun 18:30», and the same hour in full. */
+  | { kind: "plan"; short: string; full: string };
 
 interface Props {
   slot: Slot;
@@ -6,7 +19,7 @@ interface Props {
   dayLabel: string;
   busy: boolean;
   limitReached: boolean;
-  /** Per-activity maximum, interpolated into the blocked tile's title. */
+  /** Per-activity maximum, for the group hour that does not fit. */
   limitMax?: number;
   /** The day's usual groups stand in for the table's: places open on Saturday. */
   typical?: boolean;
@@ -15,8 +28,9 @@ interface Props {
   onBlocked?: () => void;
   /** For a plan B tile, the hour it stands in for («Lun 21 · 07:35», T53). */
   planDe?: string;
-  /** Choosing a plan B: tiles read «Plan B: …» to a screen reader (T53). */
-  choosingPlan?: boolean;
+  /** What the tap is for, so a screen reader hears «Plan B: …» or «Para el grupo: …». */
+  choosing?: Choosing;
+  group?: GroupTile;
 }
 
 /** Id of the hidden sentence that says why tiles are blocked (rendered by App). */
@@ -39,29 +53,65 @@ export function Azulejo({
   dayLabel,
   busy,
   limitReached,
+  limitMax = 6,
   typical,
   onToggle,
   onBlocked,
   planDe,
-  choosingPlan,
+  choosing,
+  group,
 }: Props) {
   const hora = slot.time.split("-")[0] ?? "";
   const fecha = `${dayLabel} a las ${hora}`;
-  const add = choosingPlan ? "Plan B" : "Elegir";
+  const forGroup = choosing === "group" || choosing === "group-plan";
+  const add = choosing === "group" ? "Para el grupo" : choosing ? "Plan B" : "Elegir";
   const saving = busy ? " azulejo--guardando" : "";
   const busyAttr = busy || undefined;
+
+  const tap = () => {
+    if (!busy) onToggle(slot);
+  };
+
+  if (group) {
+    const plan = group.kind === "plan";
+    const inList = group.kind === "going" || (group.kind === "taken" && group.going);
+    const label = {
+      going: `Quitarme de la hora del grupo: ${fecha}`,
+      out: `Apuntarme a la hora del grupo: ${fecha}, ahora no vas`,
+      "no-room": `Hora del grupo: ${fecha}, sin sitio en tus ${limitMax} horas`,
+      taken: `${fecha}, ya es hora del grupo`,
+      // Picking an hour for the group, its plan B is one more to choose.
+      plan: forGroup ? `${add}: ${fecha}` : `Plan B del grupo: ${fecha}, si ${plan ? group.full : ""} está llena`,
+    }[group.kind];
+    return (
+      <button
+        className={`azulejo ${plan ? "azulejo--plan-b" : inList ? "azulejo--en-cola" : "azulejo--grupo-fuera"}${saving}`}
+        type="button"
+        aria-pressed={group.kind === "going" || undefined}
+        aria-busy={busyAttr}
+        aria-label={label}
+        onClick={tap}
+      >
+        <span className="azulejo__hora">{hora}</span>
+        <span className="azulejo__estado">
+          <GroupMark />
+          {plan
+            ? `Plan B · ${group.short}`
+            : { going: "Del grupo", taken: "Del grupo", out: "No vas", "no-room": "Sin sitio" }[group.kind]}
+        </span>
+      </button>
+    );
+  }
 
   if (slot.queued && !slot.is_alternative) {
     return (
       <button
         className={`azulejo azulejo--en-cola${saving}`}
         type="button"
-        aria-pressed="true"
+        aria-pressed={forGroup ? undefined : true}
         aria-busy={busyAttr}
-        aria-label={`Quitar: ${fecha}`}
-        onClick={() => {
-          if (!busy) onToggle(slot);
-        }}
+        aria-label={forGroup ? `${add}: ${fecha}, ya la has elegido para ti` : `Quitar: ${fecha}`}
+        onClick={tap}
       >
         <span className="azulejo__hora">{hora}</span>
         <span className="azulejo__estado">Elegida</span>
@@ -74,12 +124,12 @@ export function Azulejo({
       <button
         className={`azulejo azulejo--plan-b${saving}`}
         type="button"
-        aria-pressed="true"
+        aria-pressed={forGroup ? undefined : true}
         aria-busy={busyAttr}
-        aria-label={`Quitar el plan B: ${fecha}${planDe ? `, plan B de ${planDe}` : ""}`}
-        onClick={() => {
-          if (!busy) onToggle(slot);
-        }}
+        aria-label={
+          forGroup ? `${add}: ${fecha}` : `Quitar el plan B: ${fecha}${planDe ? `, plan B de ${planDe}` : ""}`
+        }
+        onClick={tap}
       >
         <span className="azulejo__hora">{hora}</span>
         <span className="azulejo__estado">{planDe ? `Plan B de ${planDe}` : "Plan B"}</span>
@@ -132,13 +182,16 @@ export function Azulejo({
     .filter(Boolean)
     .join(" ");
 
-  const label = enrolled
-    ? `Reservar de nuevo para la semana que viene: ${fecha}, ya la tienes esta semana`
-    : places !== null
-      ? `${add}: ${fecha}, ${placesText(places)}`
-      : typical
-        ? `${add}: ${fecha}, horario habitual, plazas el sábado`
-        : `${add}: ${fecha}, sin plazo abierto`;
+  const label =
+    enrolled && !forGroup
+      ? `Reservar de nuevo para la semana que viene: ${fecha}, ya la tienes esta semana`
+      : enrolled
+        ? `${add}: ${fecha}, ya la tienes esta semana`
+        : places !== null
+          ? `${add}: ${fecha}, ${placesText(places)}`
+          : typical
+            ? `${add}: ${fecha}, horario habitual, plazas el sábado`
+            : `${add}: ${fecha}, sin plazo abierto`;
 
   return (
     <button

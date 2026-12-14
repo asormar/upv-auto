@@ -1,5 +1,5 @@
 import type { Day, Slot } from "../api";
-import { Azulejo } from "./Azulejo";
+import { Azulejo, type Choosing, type GroupTile } from "./Azulejo";
 import { InfoTip } from "./InfoTip";
 import { dayLabel, queuedCount, shortDayName } from "./WeekBar";
 
@@ -19,8 +19,10 @@ interface Props {
   onBlocked?: () => void;
   /** Plan B code → the hour it stands in for («Lun 21 · 07:35», T53). */
   planDe?: (code: string) => string | undefined;
-  /** Choosing a plan B (T53). */
-  choosingPlan?: boolean;
+  /** What a tap is choosing, when it is not one's own hours (T53, groups). */
+  choosing?: Choosing;
+  /** How an hour relates to the user's group, if it does. */
+  groupTile?: (code: string) => GroupTile | undefined;
 }
 
 function subtitle(day: Day): string {
@@ -53,7 +55,8 @@ export function DayRail({
   onToggle,
   onBlocked,
   planDe,
-  choosingPlan,
+  choosing,
+  groupTile,
 }: Props) {
   const titleId = `dia-${index}`;
   const closedNote = day.closed ? (
@@ -77,7 +80,8 @@ export function DayRail({
           onToggle={onToggle}
           onBlocked={onBlocked}
           planDe={slot.is_alternative ? planDe?.(slot.code) : undefined}
-          choosingPlan={choosingPlan}
+          choosing={choosing}
+          group={groupTile?.(slot.code)}
         />
       ))}
     </>

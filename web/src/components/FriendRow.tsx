@@ -98,16 +98,21 @@ export function WithdrawButton({
   );
 }
 
-/** Removing a friend cannot be undone, so the first press only asks. */
+/** Removing a person cannot be undone, so the first press only asks. `verb` is
+ * «eliminar» for a friend and «expulsar» for somebody in the group. */
 export function RemoveButton({
+  verb = "eliminar",
   alias,
   disabled,
   onConfirm,
 }: {
+  verb?: "eliminar" | "expulsar";
   alias: string;
   disabled: boolean;
   onConfirm: () => void;
 }) {
+  const Verb = verb === "eliminar" ? "Eliminar" : "Expulsar";
+  const denyButton = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   const confirmButton = useRef<HTMLButtonElement>(null);
 
@@ -128,9 +133,9 @@ export function RemoveButton({
         type="button"
         disabled={disabled}
         onClick={() => setAsking(true)}
-        aria-label={`Eliminar a ${alias}`}
+        aria-label={`${Verb} a ${alias}`}
       >
-        Eliminar
+        {Verb}
       </button>
     );
   }
@@ -142,22 +147,27 @@ export function RemoveButton({
         className="boton boton--peligro boton--peq"
         type="button"
         disabled={disabled}
-        onBlur={() => setAsking(false)}
+        // Moving on to «No» is still answering.
+        onBlur={(event) => {
+          if (event.relatedTarget !== denyButton.current) setAsking(false);
+        }}
         onClick={onConfirm}
-        aria-label={`Confirmar: eliminar a ${alias}`}
+        aria-label={`Confirmar: ${verb} a ${alias}`}
       >
-        Sí, eliminar
+        Sí, {verb}
       </button>
       <button
+        ref={denyButton}
         className="boton boton--secundario boton--peq"
         type="button"
         disabled={disabled}
         onClick={() => setAsking(false)}
+        aria-label={verb === "expulsar" ? `No expulsar a ${alias}` : undefined}
       >
         No
       </button>
       <span className="oculto-lector" role="status">
-        {`¿Seguro? Pulsa de nuevo para eliminar a ${alias}.`}
+        {`¿Seguro? Pulsa de nuevo para ${verb} a ${alias}.`}
       </span>
     </>
   );

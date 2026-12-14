@@ -19,7 +19,17 @@ function Spinner() {
 }
 
 /** What the user's friends see of them: a photo and an alias. Plus, at the end, leaving for good. */
-export function FriendsProfile({ state }: { state: FriendsState }) {
+export function FriendsProfile({
+  state,
+  groups,
+  leadsGroup,
+}: {
+  state: FriendsState;
+  /** Groups exist for this user, so there is somebody else who sees the profile. */
+  groups: boolean;
+  /** Deleting the account takes their group with it. */
+  leadsGroup: boolean;
+}) {
   const { profile } = state;
   const aliasId = useId();
 
@@ -202,7 +212,9 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
             Guardar
           </button>
         </div>
-        <p className="nota">Tus amigos ven tu foto y tu alias.</p>
+        <p className="nota">
+          {groups ? "Tus amigos y tu grupo ven tu foto y tu alias." : "Tus amigos ven tu foto y tu alias."}
+        </p>
         <ErrorBanner message={aliasError} />
       </form>
 
@@ -238,7 +250,10 @@ export function FriendsProfile({ state }: { state: FriendsState }) {
           </>
         ) : (
           <>
-            <p className="nota">Borra tu cuenta y todo lo que guardamos de ti.</p>
+            <p className="nota">
+              Borra tu cuenta y todo lo que guardamos de ti.
+              {leadsGroup && " Lideras un grupo: también se elimina para todos."}
+            </p>
             <div>
               <button
                 ref={deleteAccountButton}

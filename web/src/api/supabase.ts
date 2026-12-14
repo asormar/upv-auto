@@ -12,6 +12,8 @@ import {
   CONFIG_LOAD_FAILED_MESSAGE,
   CREDENTIALS_LOAD_FAILED_MESSAGE,
   CREDENTIALS_SAVE_FAILED_MESSAGE,
+  GROUP_NAME_MESSAGE,
+  GROUP_SAVE_FAILED_MESSAGE,
   OPERATION_FAILED_MESSAGE,
   PROFILE_LOAD_FAILED_MESSAGE,
   QUEUE_SAVE_FAILED_MESSAGE,
@@ -30,9 +32,11 @@ import { buildDays, countEnrolledNow } from "../scheduleView";
 import type {
   Backend,
   Booking,
+  Choice,
   Config,
   Friend,
   FriendRelation,
+  GroupPayload,
   Profile,
   RawGroups,
   RefreshTrigger,
@@ -285,6 +289,11 @@ export function getConfig(): Promise<Config> {
   return configInFlight;
 }
 
+/** An entry may have been saved without its `alternatives`. */
+function normaliseQueue(bookings: Booking[] | undefined): Booking[] {
+  return (bookings ?? []).map((booking) => ({ ...booking, alternatives: booking.alternatives ?? [] }));
+}
+
 async function fetchConfig(): Promise<Config> {
   const [{ data: settingsRow, error: settingsError }, { data: queueRow, error: queueError }] =
     await Promise.all([
@@ -300,7 +309,7 @@ async function fetchConfig(): Promise<Config> {
     window: settings.window ?? DEFAULT_WINDOW,
     timezone: settings.timezone ?? "Europe/Madrid",
     limits: settings.limits ?? DEFAULT_LIMITS,
-    bookings: queueRow?.bookings ?? [],
+    bookings: normaliseQueue(queueRow?.bookings),
     email_notifications: settings.email_notifications ?? true,
     demo: false,
   };
@@ -314,7 +323,7 @@ function translateQueueError(message: string, maxPerActivity: number): string {
     return `La UPV permite ${maxPerActivity} sesiones de esta actividad a la vez.`;
   }
   if (message.includes("Duplicate preferred group_code")) {
-    return "Hay un grupo repetido en la cola.";
+    return "Hay una hora repetida en tu lista.";
   }
   if (message.includes("Invalid group_code") || message.includes("Invalid alternative")) {
     return "Uno de los códigos de grupo no es válido.";
@@ -341,7 +350,7 @@ export async function putBookings(bookings: Booking[]): Promise<{ bookings: Book
     const { limits } = await getConfig();
     throw new Error(translateQueueError(error.message, limits.max_per_activity));
   }
-  return { bookings: data.bookings };
+  return { bookings: normaliseQueue(data.bookings) };
 }
 
 export async function getSchedule(_refresh = false): Promise<Schedule> {
@@ -509,6 +518,95 @@ export async function respondFriendRequest(friendshipId: string, accept: boolean
 export async function removeFriendship(friendshipId: string): Promise<void> {
   const { error } = await supabase().from("friendships").delete().eq("id", friendshipId);
   if (error) throw new Error(translateFriendError(error.message));
+}
+
+// ---------- groups ----------
+//
+// Supabase only, like friends. Everything goes through `0012_groups.sql`: the
+// tables are closed, errors are stable codes, and the group's hours are never
+// part of `booking_queue`.
+
+/** A group operation the server refused. `code` is its stable code, for the
+ * few cases where the screen can say something more precise than `message`. */
+export class GroupError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | null,
+  ) {
+    super(message);
+  }
+}
+
+/** The codes with a sentence of their own; the rest share the generic one. */
+const GROUP_ERRORS: Record<string, string> = {
+  not_signed_in: SESSION_EXPIRED_MESSAGE,
+  invalid_group_name: GROUP_NAME_MESSAGE,
+  too_many_bookings: "El grupo ya tiene 6 horas, el máximo de la UPV. Quita una para elegir otra.",
+  invite_cooldown: "Rechazó tu invitación hace poco. Espera 24 horas para volver a invitar.",
+  group_full: "El grupo ya tiene 10 personas, contando las invitaciones pendientes.",
+  invite_rate_limited:
+    "Has enviado demasiadas invitaciones seguidas. Inténtalo de nuevo dentro de un rato.",
+  invitation_not_found: "Esa invitación ya no existe.",
+};
+
+async function groupRpc(
+  name: string,
+  args?: Record<string, unknown>,
+  fallback = GROUP_SAVE_FAILED_MESSAGE,
+): Promise<void> {
+  const { error } = await supabase().rpc(name, args);
+  if (!error) return;
+  console.error(error);
+  const code = /^[a-z]+(_[a-z]+)+$/.test(error.message) ? error.message : null;
+  throw new GroupError((code && GROUP_ERRORS[code]) ?? fallback, code);
+}
+
+/** Everything the web draws about groups; null when the database has no
+ * groups yet (the migration is not applied), which is not an error. */
+export async function getGroup(): Promise<GroupPayload | null> {
+  const { data, error } = await supabase().rpc("get_group");
+  if (!error) return data as GroupPayload;
+  if (error.code === "PGRST202") return null;
+  throw error;
+}
+
+export const createGroup = (name: string) => groupRpc("create_group", { p_name: name });
+export const deleteGroup = () => groupRpc("delete_group");
+export const inviteToGroup = (friendshipId: string) =>
+  groupRpc("invite_to_group", { p_friendship_id: friendshipId });
+export const cancelGroupInvitation = (invitationId: string) =>
+  groupRpc("cancel_group_invitation", { p_invitation_id: invitationId });
+export const respondGroupInvitation = (invitationId: string, accept: boolean) =>
+  groupRpc("respond_group_invitation", { p_invitation_id: invitationId, p_accept: accept });
+export const leaveGroup = () => groupRpc("leave_group");
+export const removeGroupMember = (memberId: string) =>
+  groupRpc("remove_group_member", { p_member_id: memberId });
+export const setGroupBookings = (bookings: Choice[]) =>
+  groupRpc("set_group_bookings", { p_bookings: bookings });
+// Going or not is the user's own list to them, so it fails with those words.
+export const setGroupHour = (groupCode: string, going: boolean) =>
+  groupRpc("set_group_hour", { p_group_code: groupCode, p_going: going }, QUEUE_SAVE_FAILED_MESSAGE);
+export const dismissGroupNotice = () => groupRpc("dismiss_group_notice");
+
+/**
+ * Tells the caller whenever something it would see in `getGroup()` changed.
+ * One row per user, scoped by RLS; the payload is ignored and the caller
+ * re-reads. Same shape as `subscribeToFriendships`.
+ */
+export function subscribeToGroupSignals(
+  onChange: () => void,
+  onStatus?: (status: string) => void,
+): () => void {
+  const table = { schema: "public", table: "group_signals" };
+  const channel = supabase()
+    .channel(`group_signals:${crypto.randomUUID()}`)
+    .on("postgres_changes", { event: "INSERT", ...table }, () => onChange())
+    .on("postgres_changes", { event: "UPDATE", ...table }, () => onChange())
+    .subscribe((status) => onStatus?.(status));
+
+  return () => {
+    void supabase().removeChannel(channel);
+  };
 }
 
 // Structural check only: keeps this module's exports in sync with `Backend`.

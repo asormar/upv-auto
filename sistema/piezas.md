@@ -57,7 +57,7 @@ En el friso el logo va en blanco: la cabeza roja no se vería sobre rojo, así q
   border-radius: var(--componente-boton-radio); border: var(--base-grosor-fino) solid var(--componente-boton-primario-borde);
   background: var(--componente-boton-primario-fondo); color: var(--componente-boton-primario-texto);
   font: var(--uso-letra-boton-font-weight) var(--uso-letra-boton-font-size)/var(--uso-letra-boton-line-height) var(--uso-letra-boton-font-family);
-  cursor: pointer; transition: background var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)); }
+  cursor: pointer; transition: background var(--base-duracion-normal) var(--base-curva-salida); }
 .boton:hover { background: var(--componente-boton-primario-fondo-hover); }
 .boton--secundario { background: var(--componente-boton-secundario-fondo); color: var(--componente-boton-secundario-texto); border-color: var(--componente-boton-secundario-borde); }
 .boton--secundario:hover { background: var(--componente-boton-secundario-fondo-hover); }

@@ -21,7 +21,11 @@ export const CREDENTIALS_LOAD_FAILED_MESSAGE =
 export const CREDENTIALS_SAVE_FAILED_MESSAGE = "No se pudieron guardar tus credenciales. Inténtalo de nuevo.";
 export const ACCOUNT_DELETE_FAILED_MESSAGE = "No se pudo eliminar tu cuenta. Inténtalo de nuevo.";
 
-export const QUEUE_SAVE_FAILED_MESSAGE = "No se ha podido guardar tu cola. Vuelve a intentarlo.";
+export const QUEUE_SAVE_FAILED_MESSAGE = "No se han podido guardar tus horas. Vuelve a intentarlo.";
+
+export const GROUP_NAME_MESSAGE = "Ponle un nombre al grupo.";
+/** Any group change that failed for a reason with no wording of its own. */
+export const GROUP_SAVE_FAILED_MESSAGE = "No se ha podido guardar el cambio del grupo. Vuelve a intentarlo.";
 
 export const AVATAR_SAVE_FAILED_MESSAGE = "No se pudo guardar la foto. Prueba con otra imagen.";
 export const AVATAR_REMOVE_FAILED_MESSAGE = "No se pudo quitar la foto. Inténtalo de nuevo.";

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import type { Booking, Day, Friend } from "../api";
+import type { Choice, Day, Friend } from "../api";
 import {
   buildFriendRows,
   formatTime,
@@ -57,7 +57,7 @@ export function FriendsWeek({
 }: {
   friends: Friend[];
   days: Day[];
-  bookings: Booking[];
+  bookings: Choice[];
 }) {
   const [open, setOpen] = useState(readOpen);
   const bodyId = useId();

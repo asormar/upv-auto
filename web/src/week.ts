@@ -4,7 +4,7 @@
 // so it can neither show next week's holiday nor keep the empty weekday. The
 // calendar below fills both gaps.
 
-import type { Booking, Day } from "./api/types";
+import type { Choice, Day } from "./api/types";
 import { buildDays, dayRank } from "./scheduleView";
 import { typicalGroups } from "./typicalWeek";
 import { DEFAULT_TIMEZONE, zonedParts } from "./zone";
@@ -96,7 +96,7 @@ export function completeWeek(
   days: Day[],
   nextRun: Date | null,
   codacti: string,
-  bookings: Booking[],
+  bookings: Choice[],
   now: Date = new Date(),
   timeZone: string = DEFAULT_TIMEZONE,
 ): Day[] {

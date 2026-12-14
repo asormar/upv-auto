@@ -41,9 +41,17 @@ export interface Schedule {
   days: Day[];
 }
 
-export interface Booking {
+/** An hour and its plan B, whoever chose it. */
+export interface Choice {
   group_code: string;
   alternatives: string[];
+}
+
+/** An entry of `booking_queue`: an hour the user chose. `from_group` is there
+ * so a list merged with the group's hours (`Hour`) does not type-check as a
+ * queue: saving one would keep an hour booked after leaving the group. */
+export interface Booking extends Choice {
+  from_group?: never;
 }
 
 export interface Config {
@@ -98,6 +106,73 @@ export interface Friend {
   group_codes: string[];
   /** The friend's photo; null for none, and always null unless `friend`. */
   avatar: string | null;
+}
+
+/** Why a member does not go to a group hour. `cannot_book` is all a leader is
+ * told about somebody else's credentials; null is all a member is told. */
+export type NotGoingReason =
+  | "opted_out"
+  | "full"
+  | "cannot_book"
+  | "no_credentials"
+  | "credentials_rejected";
+
+export interface GroupMember {
+  id: string;
+  alias: string;
+  avatar: string | null;
+  is_me: boolean;
+  is_leader: boolean;
+}
+
+export interface GroupHour extends Choice {
+  /** Member ids. */
+  going: string[];
+  not_going: { member_id: string; reason: NotGoingReason | null }[];
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  is_leader: boolean;
+  leader_alias: string;
+  max_hours: number;
+  members: GroupMember[];
+  hours: GroupHour[];
+  /** Invitations sent and not answered, and the friends to invite: leader only. */
+  invitations: { id: string; alias: string; avatar: string | null }[] | null;
+  friends:
+    | {
+        friendship_id: string;
+        alias: string;
+        avatar: string | null;
+        status: "can_invite" | "invited" | "member" | "in_other_group";
+      }[]
+    | null;
+}
+
+export interface GroupInvitation {
+  id: string;
+  group_name: string;
+  leader_alias: string;
+  member_count: number;
+  hours: Choice[];
+}
+
+/** What will be booked on Saturday: the group's hours first, then the rest of one's own. */
+export interface EffectiveHour extends Choice {
+  from_group: boolean;
+  own: boolean;
+}
+
+/** `get_group()`, as 0012_groups.sql returns it. */
+export interface GroupPayload {
+  group: Group | null;
+  invitations: GroupInvitation[];
+  /** The group this user was taken out of without asking for it. */
+  notice: { group_name: string } | null;
+  my_hours: EffectiveHour[];
+  my_no_room: string[];
 }
 
 /** Every backend (`local.ts`, `supabase.ts`) implements this shape; `api.ts` dispatches to it. */

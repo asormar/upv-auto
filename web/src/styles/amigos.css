@@ -26,7 +26,7 @@ dialog.dialogo.amigos-dialogo:focus {
   gap: var(--base-espacio-2);
 }
 .amigos-panel-cambiado:not([hidden]) {
-  animation: amigos-panel-entra 150ms cubic-bezier(var(--base-curva-salida));
+  animation: amigos-panel-entra 150ms var(--base-curva-salida);
 }
 @keyframes amigos-panel-entra {
   from { opacity: 0; }
@@ -96,18 +96,18 @@ dialog.dialogo.amigos-dialogo:focus {
 }
 /* Lo que llega con el diálogo abierto entra; lo que avisa el tiempo real se lava. */
 .persona--entrando {
-  animation: amigos-fila-entra 220ms cubic-bezier(var(--base-curva-salida)) both;
+  animation: amigos-fila-entra 220ms var(--base-curva-salida) both;
 }
 @keyframes amigos-fila-entra {
   from { opacity: 0; transform: translateY(6px); }
 }
 .persona--resaltada {
-  animation: amigos-fila-resalta 1600ms cubic-bezier(var(--base-curva-salida)) both;
+  animation: amigos-fila-resalta 1600ms var(--base-curva-salida) both;
 }
 .persona--entrando.persona--resaltada {
   animation:
-    amigos-fila-entra 220ms cubic-bezier(var(--base-curva-salida)) both,
-    amigos-fila-resalta 1600ms cubic-bezier(var(--base-curva-salida)) both;
+    amigos-fila-entra 220ms var(--base-curva-salida) both,
+    amigos-fila-resalta 1600ms var(--base-curva-salida) both;
 }
 @keyframes amigos-fila-resalta {
   from { background-color: color-mix(in srgb, var(--uso-acento) 12%, transparent); }
@@ -134,7 +134,7 @@ dialog.dialogo.amigos-dialogo:focus {
 
 /* Insignia del friso: salta una vez cada vez que sube el contador. */
 .insignia.pop {
-  animation: insignia-salta 220ms cubic-bezier(var(--base-curva-salida));
+  animation: insignia-salta 220ms var(--base-curva-salida);
 }
 @keyframes insignia-salta {
   0% { transform: scale(0.9); }
@@ -220,7 +220,7 @@ dialog.dialogo.amigos-dialogo:focus {
 }
 /* Una foto recién puesta se funde sobre la que estaba. */
 .avatar-img.fade {
-  animation: avatar-entra 180ms cubic-bezier(var(--base-curva-salida));
+  animation: avatar-entra 180ms var(--base-curva-salida);
 }
 @keyframes avatar-entra {
   from { opacity: 0; }

@@ -1,30 +1,55 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { FriendsState } from "../api/useFriends";
+import type { GroupStore } from "../api/useGroup";
 import { ErrorBanner } from "./ErrorBanner";
 import { FriendsPanel } from "./FriendsPanel";
 import { FriendsProfile } from "./FriendsProfile";
 import { FriendsTabs, panelDomId, tabDomId } from "./FriendsTabs";
+import { GroupPanel } from "./GroupPanel";
 import { Bell, Close } from "./icons";
 
-type TabId = "friends" | "profile";
+type TabId = "friends" | "group" | "profile";
 
 /**
- * Where friends are managed, as a native <dialog> like the maqueta: the
+ * Where friends and the group are managed, as a native <dialog> like the maqueta: the
  * browser traps the focus, closes on Escape and returns the focus to the
  * trigger, and the hidden tab's panel stays in the DOM with `hidden`.
  */
-export function FriendsDialog({ state, onClose }: { state: FriendsState; onClose: () => void }) {
+export function FriendsDialog({
+  state,
+  group,
+  initialTab,
+  shortLabel,
+  onClose,
+  onPickHour,
+  onSeeHours,
+  onGroupLeft,
+}: {
+  state: FriendsState;
+  group: GroupStore;
+  initialTab: "friends" | "group";
+  /** «Lun 21 · 18:30» for a group code. */
+  shortLabel: (code: string) => string;
+  onClose: () => void;
+  onPickHour: () => void;
+  onSeeHours: () => void;
+  onGroupLeft: (body: ReactNode) => void;
+}) {
   const { friends, notice } = state;
   const titleId = useId();
   const prefix = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   // Closing on a backdrop click would also fire after a drag that began inside.
   const pressedBackdrop = useRef(false);
-  const [tab, setTab] = useState<TabId>("friends");
+  const [tab, setTab] = useState<TabId>(initialTab);
   // The first panel is just there; only a switch the user asks for cross-fades.
   const [switched, setSwitched] = useState(false);
 
   const incoming = friends.filter((friend) => friend.relation === "incoming").length;
+  // Null until it is read, and for good where the database has no groups yet:
+  // then the dialog is the one without the tab.
+  const groupState = group.state;
+  const invitations = groupState?.invitations.length ?? 0;
 
   useEffect(() => {
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -85,6 +110,16 @@ export function FriendsDialog({ state, onClose }: { state: FriendsState; onClose
             badge: incoming,
             badgeLabel: `${incoming} ${incoming === 1 ? "solicitud pendiente" : "solicitudes pendientes"}`,
           },
+          ...(groupState
+            ? [
+                {
+                  id: "group",
+                  label: "Grupo",
+                  badge: invitations,
+                  badgeLabel: `${invitations} ${invitations === 1 ? "invitación" : "invitaciones"}`,
+                },
+              ]
+            : []),
           { id: "profile", label: "Mi perfil" },
         ]}
       />
@@ -114,6 +149,30 @@ export function FriendsDialog({ state, onClose }: { state: FriendsState; onClose
       >
         <FriendsPanel state={state} onFocusLost={focusDialog} />
       </div>
+      {groupState && (
+        <div
+          className={`dialogo__cuerpo grupo-panel${switched ? " amigos-panel-cambiado" : ""}`}
+          role="tabpanel"
+          id={panelDomId(prefix, "group")}
+          aria-labelledby={tabDomId(prefix, "group")}
+          hidden={tab !== "group"}
+        >
+          <GroupPanel
+            store={group}
+            friends={state}
+            shortLabel={shortLabel}
+            onAddFriend={() => {
+              select("friends");
+              focusDialog();
+            }}
+            onPickHour={onPickHour}
+            onSeeHours={onSeeHours}
+            onGroupLeft={onGroupLeft}
+            onScrollTop={() => dialog.current?.scrollTo({ top: 0 })}
+            onFocusLost={focusDialog}
+          />
+        </div>
+      )}
       <div
         className={`dialogo__cuerpo${switched ? " amigos-panel-cambiado" : ""}`}
         role="tabpanel"
@@ -121,7 +180,11 @@ export function FriendsDialog({ state, onClose }: { state: FriendsState; onClose
         aria-labelledby={tabDomId(prefix, "profile")}
         hidden={tab !== "profile"}
       >
-        <FriendsProfile state={state} />
+        <FriendsProfile
+          state={state}
+          groups={groupState !== null}
+          leadsGroup={groupState?.group?.is_leader ?? false}
+        />
       </div>
     </dialog>
   );

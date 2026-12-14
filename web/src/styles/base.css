@@ -36,7 +36,7 @@ h3 { font: var(--uso-letra-t3-font-weight) var(--uso-letra-t3-font-size)/var(--u
   border-radius: var(--componente-boton-radio); border: var(--base-grosor-fino) solid var(--componente-boton-primario-borde);
   background: var(--componente-boton-primario-fondo); color: var(--componente-boton-primario-texto);
   font: var(--uso-letra-boton-font-weight) var(--uso-letra-boton-font-size)/var(--uso-letra-boton-line-height) var(--uso-letra-boton-font-family);
-  cursor: pointer; transition: background var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)); }
+  cursor: pointer; transition: background var(--base-duracion-normal) var(--base-curva-salida); }
 .boton:hover { background: var(--componente-boton-primario-fondo-hover); }
 .boton--secundario { background: var(--componente-boton-secundario-fondo); color: var(--componente-boton-secundario-texto); border-color: var(--componente-boton-secundario-borde); }
 .boton--secundario:hover { background: var(--componente-boton-secundario-fondo-hover); }
@@ -181,8 +181,8 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
 /* Solo durante el cambio de tema los colores hacen fundido; en reposo, hover y pulsado son instantáneos. */
 html.theming, html.theming * {
-  transition: background-color var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)), color var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)),
-    border-color var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)), box-shadow var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida));
+  transition: background-color var(--base-duracion-normal) var(--base-curva-salida), color var(--base-duracion-normal) var(--base-curva-salida),
+    border-color var(--base-duracion-normal) var(--base-curva-salida), box-shadow var(--base-duracion-normal) var(--base-curva-salida);
 }
 /* Cambio de tema «mancha de tinta» (T51, themeInk.ts): el tema nuevo se extiende
    desde la luna; las keyframes «tinta» con los fotogramas de la máscara las pone el script. */

@@ -16,6 +16,7 @@ import "./styles/semana.css";
 import "./styles/cola.css";
 import "./styles/puerta.css";
 import "./styles/amigos.css";
+import "./styles/grupo.css";
 
 // The signed-out screen (AuthGate + SignIn) must not pay for the whole
 // post-login app (schedule, queue, friends). App is fetched only once the

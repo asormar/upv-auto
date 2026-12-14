@@ -36,6 +36,14 @@ export const People = ({ size = 20 }: IconProps) => (
   </svg>
 );
 
+/** The mark of everything that belongs to the group: as tall as the text next to it. */
+export const GroupMark = () => (
+  <svg {...base(20)} width={undefined} height={undefined} className="icono-mini">
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2" />
+  </svg>
+);
+
 export const Chevron = ({ size = 16 }: IconProps) => (
   <svg {...base(size)} strokeWidth={2}>
     <path d="M6 9l6 6 6-6" />

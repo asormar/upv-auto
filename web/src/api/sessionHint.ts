@@ -28,3 +28,26 @@ export function hasStoredSession(): boolean {
     return false;
   }
 }
+
+const IN_GROUP_KEY = "upv-auto-in-group";
+
+/** Whether the last read found the user in a group. Like the session's, only a
+ * hint: who has it reads the group at boot and holds the side panel for it, so
+ * the group's card does not push the rest down when it arrives; everybody else
+ * reads it once the week is on screen, which it would otherwise draw twice. */
+export function expectsGroup(): boolean {
+  try {
+    return localStorage.getItem(IN_GROUP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function rememberGroup(inGroup: boolean): void {
+  try {
+    if (inGroup) localStorage.setItem(IN_GROUP_KEY, "1");
+    else localStorage.removeItem(IN_GROUP_KEY);
+  } catch {
+    // Blocked storage: the card just arrives a moment later.
+  }
+}

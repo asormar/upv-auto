@@ -7,7 +7,7 @@
 // `is_alternative`; alternatives never add to the count), and the same
 // "current week" enrolled count. Pure: no I/O, no framework.
 
-import type { Booking, Day, RawGroups, Slot } from "./api/types";
+import type { Choice, Day, RawGroups, Slot } from "./api/types";
 
 // Weekday order of the UPV table, in both languages it is served in.
 const DAY_ORDER: Record<string, number> = {
@@ -54,7 +54,7 @@ function compareRanks(a: [number, number], b: [number, number]): number {
 }
 
 /** Where `code` sits in the configured queue: [booking number, is alternative]. */
-function queuePosition(code: string, bookings: Booking[]): [number, boolean] | null {
+function queuePosition(code: string, bookings: Choice[]): [number, boolean] | null {
   for (let index = 0; index < bookings.length; index += 1) {
     const target = bookings[index];
     const optionIndex = [target.group_code, ...target.alternatives].indexOf(code);
@@ -64,7 +64,7 @@ function queuePosition(code: string, bookings: Booking[]): [number, boolean] | n
 }
 
 /** Group the cached raw table into ordered days of ordered slots. */
-export function buildDays(groups: RawGroups, bookings: Booking[]): Day[] {
+export function buildDays(groups: RawGroups, bookings: Choice[]): Day[] {
   const byDay = new Map<string, Slot[]>();
   for (const code of Object.keys(groups).sort(compareStrings)) {
     const group = groups[code];
@@ -98,7 +98,7 @@ export function buildDays(groups: RawGroups, bookings: Booking[]): Day[] {
  *
  * Alternatives do not add up: within a booking only one of them is taken.
  */
-export function countQueued(bookings: Booking[]): number {
+export function countQueued(bookings: Choice[]): number {
   return bookings.length;
 }
 

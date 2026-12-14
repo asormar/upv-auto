@@ -74,7 +74,7 @@
   font: var(--uso-letra-t2-font-weight) var(--uso-letra-t2-font-size)/var(--uso-letra-t2-line-height) var(--uso-letra-t2-font-family);
   letter-spacing: var(--uso-letra-t2-letter-spacing); }
 .amigos-chevron { flex: none; display: flex; color: var(--uso-texto-suave);
-  transition: transform var(--base-duracion-normal) cubic-bezier(var(--base-curva-salida)); }
+  transition: transform var(--base-duracion-normal) var(--base-curva-salida); }
 .amigos-cabeza[aria-expanded="true"] .amigos-chevron { transform: rotate(180deg); }
 .amigos-avatares { display: flex; flex: none; }
 .amigos-avatares .avatar { box-shadow: 0 0 0 2px var(--uso-superficie); }

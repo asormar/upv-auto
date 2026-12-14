@@ -1,0 +1,48 @@
+/* Grupos con líder (T58): azulejos, tarjeta del panel y pestaña «Grupo». De la
+   maqueta aprobada (maqueta/grupos.html, <style id="grupos">), con los valores
+   de las variables del sistema. Va después de cola.css y amigos.css. */
+
+.icono-mini { width: 1em; height: 1em; flex: none; }
+
+/* ===== La semana ===== */
+/* Hora del grupo a la que no vas o que no te cabe. */
+.azulejo--grupo-fuera { border-color: var(--uso-borde-control); }
+.azulejo--grupo-fuera .azulejo__estado { font-weight: var(--base-peso-fuerte); }
+/* Elegir una hora para el grupo: el aviso acompaña al bajar, para no olvidar
+   para quién es el toque. */
+.plan-b--grupo { position: sticky; top: var(--base-espacio-2); z-index: 2; border-color: var(--uso-acento); box-shadow: var(--uso-sombra-dialogo); }
+#semana { scroll-margin-top: var(--base-espacio-4); }
+
+/* ===== Tus horas del sábado ===== */
+.grupo-marca { display: inline-flex; align-items: baseline; gap: var(--base-espacio-1); }
+.grupo-marca .icono-mini { align-self: flex-start; margin-top: var(--base-espacio-1); }
+.grupo-aviso { display: flex; align-items: flex-start; gap: var(--base-espacio-2); margin: 0 0 var(--base-espacio-3); }
+.grupo-aviso > svg { flex: none; }
+.grupo-aviso > span { flex: 1; min-width: 0; }
+.grupo-aviso .cerrar { flex: none; margin: calc(-1 * var(--base-espacio-3)) calc(-1 * var(--base-espacio-3)) 0 0; }
+
+/* ===== Tarjeta del grupo ===== */
+.grupo-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--base-espacio-3); margin-bottom: var(--base-espacio-3); }
+.grupo-cabeza > div { min-width: 0; overflow-wrap: anywhere; }
+.grupo-cabeza .boton { flex: none; }
+.lateral .grupo-cabeza h2 { margin-bottom: var(--base-espacio-1); }
+.grupo-horas { list-style: none; margin: 0 0 var(--base-espacio-3); padding: 0; }
+.grupo-horas > li { display: grid; gap: var(--base-espacio-2); padding: var(--base-espacio-4) 0; border-top: var(--base-grosor-fino) solid var(--uso-borde); }
+.grupo-hora { display: flex; align-items: center; justify-content: space-between; gap: var(--base-espacio-3); }
+.grupo-plan { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--base-espacio-3); }
+.grupo-gente { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--base-espacio-2); }
+.grupo-gente li { display: flex; align-items: center; gap: var(--base-espacio-2); }
+.grupo-gente li > .nota { flex: 1; min-width: 0; }
+.lateral .grupo-gente .avatar { width: 1.5rem; height: 1.5rem; }
+.grupo-gente .amigos-avatares { gap: var(--base-espacio-1); }
+.grupo-gente .amigos-avatares .avatar { margin: 0; box-shadow: none; }
+.lateral .grupo-gente .avatar--fuera { background: var(--uso-superficie-suave); color: var(--uso-texto-suave); }
+.grupo-acciones { display: grid; gap: var(--base-espacio-3); }
+.grupo-acciones .boton { justify-self: start; }
+
+/* ===== Pestaña «Grupo» ===== */
+.grupo-panel p { margin: 0; }
+.grupo-panel .boton { flex: none; }
+.grupo-panel .persona__datos { display: grid; min-width: 0; }
+.grupo-permisos { margin: 0; padding: 0 0 0 var(--base-espacio-5); display: grid; gap: var(--base-espacio-2); }
+.grupo-nombre { overflow-wrap: anywhere; }

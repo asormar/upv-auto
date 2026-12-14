@@ -264,6 +264,18 @@ Notas de estado que hoy existen y conviene no perder:
 - Tras enviar una solicitud por ordenador, el foco vuelve al campo del código; en móvil no (evita abrir el teclado) (`web/src/components/AddFriend.tsx:48-51`).
 - La pestaña de amigos conserva el panel oculto en el DOM (`hidden`), no lo desmonta (`web/src/components/FriendsDialog.tsx:131-148`).
 
+### 3.1 Grupos con líder (T58, 2026-12-14)
+
+| Sitio | Estados |
+|---|---|
+| Pestaña «Grupo» (`GroupPanel.tsx`) | sin amigos, sin grupo, invitación recibida (una o varias), líder, miembro, confirmando expulsar / salir / eliminar, petición en marcha, error bajo su sección |
+| Tarjeta del grupo (`GroupCard.tsx`) | sin horas, con horas, hora en festivo, 6 horas; tú: vas, te has quitado, sin sitio, no podrás reservar |
+| Semana (`Azulejo.tsx`) | «Del grupo», «No vas», «Sin sitio», «Plan B · 18:30»; eligiendo hora o plan B para el grupo |
+| «Tus horas del sábado» (`QueuePanel.tsx`) | «Del grupo», «Del grupo y tuya», sin sitio, grupo en festivo, ya no estás en el grupo |
+| Sin migración o lectura fallida (`useGroup.ts`) | la web de siempre: sin pestaña, sin tarjeta y sin avisos |
+
+`booking_queue` guarda solo las horas propias; las del grupo se juntan en pantalla (`group.ts`) y nunca se escriben ahí.
+
 ## 4. Reglas de comportamiento visibles
 
 **Cuenta y acceso**
