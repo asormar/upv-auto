@@ -15,6 +15,7 @@ import pytest
 
 from upv_auto.adapters.sealed_box import SealedBoxOpener, generate_keypair
 from upv_auto.domain.errors import CredentialsUnavailable
+from upv_auto.domain.models import Session
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "sealed_credentials_interop.json"
 
@@ -94,3 +95,128 @@ def test_generate_keypair_round_trips_through_sealed_box_opener():
 
     assert credentials.username == "alice"
     assert credentials.password == "hunter2"
+
+
+# -- Stored UPV sessions -----------------------------------------------------
+
+
+def _session_with_cookies(cookies: list[dict]) -> Session:
+    return Session(cookies=cookies, user_agent="test-agent")
+
+
+def _seal_payload(public_key_b64: str, payload: object) -> str:
+    """Seal an arbitrary payload the way `seal_session` would (for crafted cases)."""
+    from nacl.public import PublicKey, SealedBox
+    import base64
+
+    public_key = PublicKey(base64.b64decode(public_key_b64))
+    ciphertext = SealedBox(public_key).encrypt(json.dumps(payload).encode("utf-8"))
+    return base64.b64encode(ciphertext).decode("ascii")
+
+
+def test_sealed_session_round_trips_only_the_essential_upv_cookies():
+    public_key_b64, private_key_b64 = generate_keypair()
+    opener = SealedBoxOpener({"kid": private_key_b64})
+    session = _session_with_cookies(
+        [
+            {
+                "name": "UPV_SESSION",
+                "value": "sess-value",
+                "domain": ".upv.es",
+                "path": "/",
+                "expires": 1234567890,  # Playwright extras must not be stored
+                "httpOnly": True,
+            },
+            {"name": "INTRA", "value": "i", "domain": "intranet.upv.es", "path": "/pls"},
+            {"name": "EVIL", "value": "evil", "domain": "evil.example", "path": "/"},
+            {"name": "LOOKALIKE", "value": "x", "domain": "notupv.es", "path": "/"},
+        ]
+    )
+
+    sealed = opener.seal_session(session, "kid")
+    reopened = opener.open_session(sealed, "kid")
+
+    assert reopened is not None
+    assert reopened.user_agent == "test-agent"
+    assert reopened.cookies == [
+        {"name": "UPV_SESSION", "value": "sess-value", "domain": ".upv.es", "path": "/"},
+        {"name": "INTRA", "value": "i", "domain": "intranet.upv.es", "path": "/pls"},
+    ]
+
+
+def test_open_session_discards_a_well_formed_cookie_for_another_domain():
+    # Sealed by hand, bypassing seal_session's own filter: opening must
+    # still refuse to replay a cookie UPV never set.
+    public_key_b64, private_key_b64 = generate_keypair()
+    opener = SealedBoxOpener({"kid": private_key_b64})
+    sealed = _seal_payload(
+        public_key_b64,
+        {
+            "v": 1,
+            "user_agent": "test-agent",
+            "cookies": [
+                {"name": "OK", "value": "1", "domain": "upv.es", "path": "/"},
+                {"name": "EVIL", "value": "2", "domain": "example.com", "path": "/"},
+            ],
+        },
+    )
+
+    reopened = opener.open_session(sealed, "kid")
+
+    assert reopened is not None
+    assert [cookie["name"] for cookie in reopened.cookies] == ["OK"]
+
+
+def test_open_session_returns_none_for_corrupt_unknown_key_and_bad_config():
+    public_key_b64, private_key_b64 = generate_keypair()
+    opener = SealedBoxOpener({"kid": private_key_b64})
+    sealed = opener.seal_session(
+        _session_with_cookies([{"name": "A", "value": "1", "domain": "upv.es", "path": "/"}]),
+        "kid",
+    )
+
+    assert opener.open_session("not-valid-base64!!!", "kid") is None
+    assert opener.open_session(sealed[:-8], "kid") is None  # truncated ciphertext
+    assert opener.open_session(sealed, "rotated-out") is None  # unknown key id
+    assert opener.open_session("", "kid") is None
+    assert SealedBoxOpener({}).open_session(sealed, "kid") is None
+    assert SealedBoxOpener("not-an-object").open_session(sealed, "kid") is None  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"v": 2, "user_agent": "ua", "cookies": [{"name": "A", "value": "1", "domain": "upv.es", "path": "/"}]},
+        {"v": 1, "cookies": [{"name": "A", "value": "1", "domain": "upv.es", "path": "/"}]},  # no user agent
+        {"v": 1, "user_agent": "", "cookies": [{"name": "A", "value": "1", "domain": "upv.es", "path": "/"}]},
+        {"v": 1, "user_agent": "ua", "cookies": "not-a-list"},
+        {"v": 1, "user_agent": "ua", "cookies": [{"name": "A", "domain": "upv.es", "path": "/"}]},  # no value
+        {"v": 1, "user_agent": "ua", "cookies": [{"name": "", "value": "1", "domain": "upv.es", "path": "/"}]},
+        {"v": 1, "user_agent": "ua", "cookies": [{"name": "A", "value": 3, "domain": "upv.es", "path": "/"}]},
+        {"v": 1, "user_agent": "ua", "cookies": ["not-a-cookie"]},
+        {"v": 1, "user_agent": "ua", "cookies": []},
+        {"v": 1, "user_agent": "ua", "cookies": [{"name": "A", "value": "1", "domain": "example.com", "path": "/"}]},
+        ["not", "a", "payload"],
+    ],
+)
+def test_open_session_returns_none_for_a_malformed_payload(payload):
+    public_key_b64, private_key_b64 = generate_keypair()
+    opener = SealedBoxOpener({"kid": private_key_b64})
+    sealed = _seal_payload(public_key_b64, payload)
+
+    assert opener.open_session(sealed, "kid") is None
+
+
+def test_seal_session_raises_for_an_unknown_key_or_no_upv_cookies():
+    _, private_key_b64 = generate_keypair()
+    opener = SealedBoxOpener({"kid": private_key_b64})
+    session = _session_with_cookies([{"name": "A", "value": "1", "domain": "upv.es", "path": "/"}])
+
+    with pytest.raises(CredentialsUnavailable):
+        opener.seal_session(session, "rotated-out")
+
+    only_foreign = _session_with_cookies(
+        [{"name": "EVIL", "value": "1", "domain": "example.com", "path": "/"}]
+    )
+    with pytest.raises(CredentialsUnavailable):
+        opener.seal_session(only_foreign, "kid")

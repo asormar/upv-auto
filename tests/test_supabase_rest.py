@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from upv_auto.adapters.supabase_rest import SupabaseRestUserDirectory
-from upv_auto.domain.models import GroupAvailability, GroupState
+from upv_auto.domain.models import GroupAvailability, GroupState, StoredUpvSession
 
 BASE_URL = "https://example.supabase.co"
 SERVICE_KEY = "service-role-test-key"
@@ -220,6 +220,70 @@ def test_upsert_settings_posts_the_global_row():
 
     with make_directory(handler) as directory:
         directory.upsert_settings({"timezone": "Europe/Madrid"})
+
+
+def test_load_upv_session_reads_the_sealed_session_row():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url.path == "/rest/v1/upv_sessions"
+        assert request.url.params["user_id"] == "eq.u-1"
+        assert request.url.params["select"] == "sealed_session,key_id"
+        return httpx.Response(200, json=[{"sealed_session": "sealed-session", "key_id": "v1"}])
+
+    with make_directory(handler) as directory:
+        loaded = directory.load_upv_session("u-1")
+
+    assert loaded == StoredUpvSession(sealed_session="sealed-session", key_id="v1")
+
+
+def test_load_upv_session_is_none_without_a_row():
+    with make_directory(lambda request: httpx.Response(200, json=[])) as directory:
+        assert directory.load_upv_session("u-1") is None
+
+
+def test_save_upv_session_posts_to_the_rpc_and_returns_its_boolean():
+    for returned in (True, False):
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            assert request.method == "POST"
+            assert request.url.path == "/rest/v1/rpc/save_upv_session"
+            assert request.headers["apikey"] == SERVICE_KEY
+            assert request.headers["Authorization"] == f"Bearer {SERVICE_KEY}"
+            body = json.loads(request.content)
+            assert body == {
+                "p_user_id": "u-1",
+                "p_credentials_sealed": "sealed-ciphertext",
+                "p_sealed_session": "sealed-session",
+                "p_key_id": "v1",
+            }
+            return httpx.Response(200, json=returned)
+
+        with make_directory(handler) as directory:
+            assert directory.save_upv_session("u-1", "sealed-ciphertext", "sealed-session", "v1") is returned
+
+
+def test_delete_upv_session_deletes_the_users_row():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "DELETE"
+        assert request.url.path == "/rest/v1/upv_sessions"
+        assert request.url.params["user_id"] == "eq.u-1"
+        assert request.headers["Prefer"] == "return=minimal"
+        return httpx.Response(204)
+
+    with make_directory(handler) as directory:
+        directory.delete_upv_session("u-1")
+
+
+def test_upv_session_calls_raise_on_an_http_error_response():
+    # e.g. the `upv_sessions` table does not exist yet (migration 0011 not
+    # applied): the refresh catches this and falls back to the password.
+    with make_directory(lambda request: httpx.Response(404)) as directory:
+        with pytest.raises(httpx.HTTPStatusError):
+            directory.load_upv_session("u-1")
+        with pytest.raises(httpx.HTTPStatusError):
+            directory.save_upv_session("u-1", "sealed-ciphertext", "sealed-session", "v1")
+        with pytest.raises(httpx.HTTPStatusError):
+            directory.delete_upv_session("u-1")
 
 
 def test_raises_on_an_http_error_response():

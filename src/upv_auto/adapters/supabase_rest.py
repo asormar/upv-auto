@@ -17,7 +17,13 @@ import httpx
 
 from upv_auto.config import parse_booking_dict
 from upv_auto.domain.errors import CredentialsUnavailable
-from upv_auto.domain.models import BookingTarget, GroupAvailability, RefreshJob, UserRecord
+from upv_auto.domain.models import (
+    BookingTarget,
+    GroupAvailability,
+    RefreshJob,
+    StoredUpvSession,
+    UserRecord,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -170,6 +176,56 @@ class SupabaseRestUserDirectory:
             "/app_settings",
             json={"id": 1, "settings": settings},
             headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+        )
+        response.raise_for_status()
+
+    def load_upv_session(self, user_id: str) -> StoredUpvSession | None:
+        """Load one user's sealed UPV session from `upv_sessions`, or None.
+
+        Service role only: the table has RLS with no policies, so no
+        signed-in user can read a stored session (it is sealed, but the
+        runner is the only reader by design)."""
+        response = self._client.get(
+            "/upv_sessions",
+            params={"user_id": f"eq.{user_id}", "select": "sealed_session,key_id"},
+        )
+        response.raise_for_status()
+        rows = response.json()
+        if not rows:
+            return None
+        return StoredUpvSession(
+            sealed_session=rows[0]["sealed_session"],
+            key_id=rows[0]["key_id"],
+        )
+
+    def save_upv_session(
+        self, user_id: str, sealed_credentials: str, sealed_session: str, key_id: str
+    ) -> bool:
+        """Store a sealed UPV session via the `save_upv_session()` RPC.
+
+        The RPC upserts only while the stored credentials are still exactly
+        `sealed_credentials` and not rejected, and returns whether it saved:
+        False means the user changed credentials (or was rejected) while
+        this refresh ran, so the session just sealed belongs to credentials
+        that are no longer current and must not be kept."""
+        response = self._client.post(
+            "/rpc/save_upv_session",
+            json={
+                "p_user_id": user_id,
+                "p_credentials_sealed": sealed_credentials,
+                "p_sealed_session": sealed_session,
+                "p_key_id": key_id,
+            },
+        )
+        response.raise_for_status()
+        return bool(response.json())
+
+    def delete_upv_session(self, user_id: str) -> None:
+        """Delete one user's stored UPV session, if any (service role only)."""
+        response = self._client.delete(
+            "/upv_sessions",
+            params={"user_id": f"eq.{user_id}"},
+            headers={"Prefer": "return=minimal"},
         )
         response.raise_for_status()
 

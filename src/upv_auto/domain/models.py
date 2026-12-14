@@ -142,3 +142,19 @@ class RefreshJob:
     user_id: str
     sealed_credentials: str
     key_id: str
+
+
+@dataclass(frozen=True)
+class StoredUpvSession:
+    """One user's sealed UPV browser session, as stored by the refresh runner.
+
+    `sealed_session` is ciphertext (the same sealed-box scheme as the
+    credentials), never a plaintext cookie value, and the repr keeps it that
+    way: the sealed text must never reach the public workflow logs either.
+    """
+
+    sealed_session: str
+    key_id: str
+
+    def __repr__(self) -> str:
+        return f"StoredUpvSession(sealed_session='***', key_id={self.key_id!r})"

@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 from upv_auto.app.authenticate import authenticate
 from upv_auto.config import AppConfig
-from upv_auto.domain.models import BookingOutcome, GroupAvailability
+from upv_auto.domain.models import BookingOutcome, GroupAvailability, Session
 from upv_auto.ports import ActivityTableClient, Authenticator, Clock, Notifier, SessionVerifier
 
 logger = logging.getLogger(__name__)
@@ -35,12 +35,20 @@ def fetch_schedule(
     table_client: ActivityTableClient,
     *,
     on_login_failure: Callable[[str], None] | None = None,
+    on_session: Callable[[Session], None] | None = None,
     retry_delays_seconds: tuple[float, ...] = (),
 ) -> dict[str, GroupAvailability] | None:
     """Log in and fetch the activity table, or return None if that failed.
 
     `on_login_failure` is passed straight to `authenticate`, so a caller can
     distinguish credentials the UPV rejected from the UPV being down.
+
+    `on_session`, when given, is called once with the verified login session
+    before the table is downloaded: a caller that needs the session itself
+    (the refresh stores it for the next refresh, and registers its cookie
+    values for log hygiene) gets it here instead of a changed return type.
+    Callers that pass nothing (`list_groups`, the web adapter) are
+    unaffected.
 
     `retry_delays_seconds` holds the waits between fetch attempts: with
     `(5.0, 15.0)` the table download is tried 3 times in total, sleeping on the
@@ -56,6 +64,9 @@ def fetch_schedule(
     )
     if session is None:
         return None
+
+    if on_session is not None:
+        on_session(session)
 
     max_attempts = len(retry_delays_seconds) + 1
     for attempt in range(1, max_attempts + 1):

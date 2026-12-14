@@ -25,7 +25,11 @@ from pathlib import Path
 
 from upv_auto.adapters.httpx_booking import HttpxActivityTableClient
 from upv_auto.adapters.httpx_cas_auth import FallbackAuthenticator, HttpxCasAuthenticator
-from upv_auto.adapters.httpx_session import HttpxSessionVerifier, LoginLandingVerifier
+from upv_auto.adapters.httpx_session import (
+    HttpxSessionVerifier,
+    LoginLandingVerifier,
+    StrictHttpxSessionVerifier,
+)
 from upv_auto.adapters.polite_transport import PoliteTransport, UpvLimiter
 from upv_auto.adapters.system_clock import SystemClock
 from upv_auto.adapters.console import ConsoleNotifier
@@ -40,9 +44,11 @@ from upv_auto.config import (
     load_env_file,
     parse_booking_spec,
 )
-from upv_auto.domain.models import Credentials, UserRecord
+from upv_auto.domain.models import Credentials, Session, UserRecord
 
 logger = logging.getLogger(__name__)
+
+_MIN_SECRET_COOKIE_LENGTH = 8
 
 
 def _configure_logging() -> None:
@@ -367,6 +373,22 @@ def _refresh(args: argparse.Namespace) -> int:
         redacting_filter.register(credentials.username, credentials.password)
         mask_for_actions(credentials.username, credentials.password)
 
+    def on_session(session: Session) -> None:
+        # Same registration as the credentials, for every cookie value the
+        # refresh is about to use (opened from storage or fresh from a
+        # login): a cookie value must never reach the public logs. Short
+        # values are preferences ("es", "1"), not session ids: masking them
+        # would only garble every log line, timings included.
+        cookie_values = [
+            cookie["value"]
+            for cookie in session.cookies
+            if isinstance(cookie, dict)
+            and isinstance(cookie.get("value"), str)
+            and len(cookie["value"]) >= _MIN_SECRET_COOKIE_LENGTH
+        ]
+        redacting_filter.register(*cookie_values)
+        mask_for_actions(*cookie_values)
+
     clock = SystemClock(timezone=config.timezone)
     # A refresh has no user-facing email step; success/failure is reported
     # through `finish_request`, read by the frontend's `useRefreshStatus.ts`.
@@ -391,17 +413,30 @@ def _refresh(args: argparse.Namespace) -> int:
             # The CAS login already landed on the page the session check
             # would fetch again (see `LoginLandingVerifier`).
             verifier = LoginLandingVerifier()
+            # A stored session gets the strict check instead: valid only if
+            # no redirect hop passes through the CAS (see
+            # `StrictHttpxSessionVerifier`). Same limiter, its own transport.
+            stored_session_verifier = StrictHttpxSessionVerifier(
+                session_check_url=config.upv.session_check_url,
+                transport=PoliteTransport(limiter),
+            )
+            # One opener seals and opens both the credentials and the
+            # stored session, under the same key pair.
+            session_box = SealedBoxOpener(private_keys)
             result = refresh_user(
                 request_id,
                 config,
                 directory,
-                SealedBoxOpener(private_keys),
+                session_box,
                 authenticator,
                 verifier,
                 notifier,
                 clock,
                 table_client,
                 on_credentials_opened=on_credentials_opened,
+                session_box=session_box,
+                stored_session_verifier=stored_session_verifier,
+                on_session=on_session,
             )
         # Same sync as `book-all`, but only after the refresh itself has
         # finished the request: without it the frontend falls back to an
