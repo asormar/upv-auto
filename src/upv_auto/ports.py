@@ -56,7 +56,7 @@ class UserDirectory(Protocol):
         ...
 
     def current_bookings(self, user_id: str) -> list[BookingTarget]:
-        """One user's booking queue as it is right now (empty if they cleared it).
+        """What to book for one user right now, their group's hours included (empty if nothing).
 
         Raises on a transport error or unparseable data; the batch then falls
         back to the roster snapshot.

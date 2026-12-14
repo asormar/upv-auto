@@ -68,7 +68,7 @@ class SupabaseRestUserDirectory:
     # -- UserDirectory ----------------------------------------------------
 
     def roster(self) -> list[UserRecord]:
-        """Every user with a non-empty queue, via the `batch_roster()` RPC."""
+        """Every user with something to book (own queue or group hours), via `batch_roster()`."""
         response = self._client.post("/rpc/batch_roster", json={})
         response.raise_for_status()
         return [
@@ -84,18 +84,17 @@ class SupabaseRestUserDirectory:
         ]
 
     def current_bookings(self, user_id: str) -> list[BookingTarget]:
-        """The user's queue as stored now: the roster only holds it as of batch start,
-        and the web autosaves every edit. A user without a queue row has an empty queue."""
-        response = self._client.get(
-            "/booking_queue",
-            params={"user_id": f"eq.{user_id}", "select": "bookings"},
+        """What to book for this user right now: the roster only holds it as of batch
+        start, and the web autosaves every edit. Goes through `current_bookings()`
+        (0012), the same definition `batch_roster()` uses: reading `booking_queue`
+        here would drop the hours that come from the user's group."""
+        response = self._client.post(
+            "/rpc/current_bookings",
+            json={"p_user_id": user_id},
             timeout=CURRENT_BOOKINGS_TIMEOUT,
         )
         response.raise_for_status()
-        rows = response.json()
-        if not rows:
-            return []
-        return [parse_booking_dict(b) for b in rows[0]["bookings"]]
+        return [parse_booking_dict(b) for b in response.json()]
 
     def record_result(self, user_id: str, run_id: str, status: str, summary: str) -> None:
         response = self._client.post(

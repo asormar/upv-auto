@@ -97,27 +97,29 @@ def test_mark_credentials_rejected_posts_to_the_rpc_and_returns_its_boolean():
             assert directory.mark_credentials_rejected("u-1", "sealed-ciphertext") is returned
 
 
-def test_current_bookings_reads_one_users_queue_row():
+def test_current_bookings_asks_for_the_effective_hours_not_the_raw_queue():
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.method == "GET"
-        assert request.url.path == "/rest/v1/booking_queue"
-        assert request.url.params["user_id"] == "eq.u-1"
-        assert request.url.params["select"] == "bookings"
-        return httpx.Response(200, json=[{"bookings": [{"group_code": "MUS021", "alternatives": ["MUS036"]}]}])
+        assert request.method == "POST"
+        assert request.url.path == "/rest/v1/rpc/current_bookings"
+        assert json.loads(request.content) == {"p_user_id": "u-1"}
+        # An entry without `alternatives` comes out as the web saved it.
+        return httpx.Response(
+            200, json=[{"group_code": "MUS021", "alternatives": ["MUS036"]}, {"group_code": "MUS040"}]
+        )
 
     with make_directory(handler) as directory:
         bookings = directory.current_bookings("u-1")
 
-    assert [[slot.group_code for slot in b.options] for b in bookings] == [["MUS021", "MUS036"]]
+    assert [[slot.group_code for slot in b.options] for b in bookings] == [["MUS021", "MUS036"], ["MUS040"]]
 
 
-def test_current_bookings_is_empty_without_a_row_and_raises_on_errors_or_bad_data():
+def test_current_bookings_is_empty_with_nothing_to_book_and_raises_on_errors_or_bad_data():
     with make_directory(lambda request: httpx.Response(200, json=[])) as directory:
         assert directory.current_bookings("u-1") == []
     with make_directory(lambda request: httpx.Response(500)) as directory:
         with pytest.raises(httpx.HTTPStatusError):
             directory.current_bookings("u-1")
-    with make_directory(lambda request: httpx.Response(200, json=[{"bookings": [{"nope": 1}]}])) as directory:
+    with make_directory(lambda request: httpx.Response(200, json=[{"nope": 1}])) as directory:
         with pytest.raises(Exception):
             directory.current_bookings("u-1")
 
